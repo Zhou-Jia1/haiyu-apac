@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>团队讨论历史 · 海隅亚太交易台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/decision.css">
+  <link rel="stylesheet" href="/css/workspaces.css">
+  <script src="/js/local-session.js"></script>
+  <script defer src="/js/decision/shell.js"></script>
+</head>
+<body data-hy-zone="spark" class="ws">
+<main class="ws-desk ws-archive">
+  <nav id="nav" aria-label="研究导航">
+    <a class="ws-home" href="/" aria-label="返回账户总览">总览</a>
+    <div class="ws-links">
+      <a href="/workbench.html#openclaw">AI 研究</a>
+      <a href="/workbench.html#watch">自选与证据</a>
+      <a href="/team-discuss.html" aria-current="page">讨论历史</a>
+      <a href="/knowledge-base.html" data-feature="knowledge" hidden>知识库</a>
+    </div>
+  </nav>
+  <header class="page-heading">
+    <div class="ws-headline"><h1>团队讨论历史</h1><span class="data-status">只读</span></div>
+    <p>按轮次查阅过往发言、立场和决议。多轮讨论与自动执行已关闭。</p>
+    <div class="heading-actions"><button class="button secondary" id="reload">刷新记录</button></div>
+  </header>
+  <section class="ws-reader">
+    <section class="panel">
+      <header class="panel-header"><h2>讨论主题</h2><small id="discussionCount"></small></header>
+      <div id="discussList" class="discuss-list" aria-live="polite">正在读取…</div>
+      <details class="ws-members"><summary>团队成员</summary><div class="tag-list" id="roleChips"></div></details>
+    </section>
+    <article class="panel ws-transcript">
+      <header class="panel-header">
+        <h2 id="currentTopic" tabindex="-1">选择一条历史讨论</h2>
+        <button class="text-button" id="refresh" hidden>刷新本条</button>
+      </header>
+      <div id="chatFlow" aria-live="polite"><p class="empty">选择讨论主题，查看历史发言和决议。</p></div>
+    </article>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = value => window.DecisionShell.esc(value);
+let currentDiscId = null, discussionVersion = 0;
+let records = [];
+
+async function capabilities() {
+  try {
+    const health = await window.DecisionShell.read("/api/health");
+    window.DecisionShell.setHealth(health);
+    for (const link of document.querySelectorAll("[data-feature]"))
+      link.hidden = !health.features?.includes(link.dataset.feature);
+    return health;
+  } catch {
+    return null;
+  }
+}
+
+async function request(url, method = "GET") {
+  const response = await fetch(url, {method,cache:"no-store",mode:"same-origin",redirect:"error",signal:AbortSignal.timeout(20000)});
+  const data = await response.json();
+  if (!response.ok || data.ok !== true) throw Error(data.error?.message || data.error || "无法读取本机记录");
+  return data;
+}
+function timeAgo(value) {
+  if (value == null || !Number.isFinite(new Date(value).getTime())) return "时间未知";
+  return new Date(value).toLocaleString("zh-CN",{hour12:false,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
+}
+async function loadArchive() {
+  $("reload").disabled = true;
+  const members = request("/api/team/roles").then(({roles})=>{
+    $("roleChips").innerHTML = roles.map(role=>`<span class="badge">${esc(role.name)}</span>`).join("") || "暂无成员记录";
+  }).catch(()=>{ $("roleChips").textContent = "无法读取成员记录"; });
+  try {
+    const {discussions} = await request("/api/team/discussions");
+    records = discussions;
+    $("discussionCount").textContent = `最近 ${records.length} 条`;
+    $("discussList").innerHTML = records.map((d,i)=>`
+      <button class="discuss-item" data-record="${i}" aria-pressed="${d.id===currentDiscId}">
+        <strong>${esc(d.topic)}</strong>
+        <span class="ws-meta"><span class="badge ${d.status==="concluded"?"teal":"amber"}">${d.status==="concluded"?"已决议":"未决议"}</span>
+          <span>${esc(d.msg_count || 0)} 条发言</span><span>${timeAgo(d.created_at)}</span>
+        </span>
+      </button>`).join("") || '<p class="empty">暂无历史讨论。</p>';
+    if (records.length) await selectDiscussion(records.find(d=>d.id===currentDiscId) || records[0],false);
+    else {
+      discussionVersion++;
+      currentDiscId = null;
+      $("currentTopic").textContent = "讨论内容";
+      $("refresh").hidden = true;
+      $("chatFlow").innerHTML = '<p class="empty">这里将显示存档的发言与决议。</p>';
+    }
+  } catch {
+    $("discussList").innerHTML = '<p role="alert" class="empty">无法读取讨论列表，请刷新重试。</p>';
+  } finally {
+    await members;
+    $("reload").disabled = false;
+  }
+}
+
+async function selectDiscussion(record, focus = true) {
+  const revision = ++discussionVersion;
+  currentDiscId = record.id;
+  for (const button of document.querySelectorAll("[data-record]"))
+    button.setAttribute("aria-pressed",String(records[button.dataset.record]?.id===record.id));
+  $("currentTopic").textContent = record.topic;
+  $("refresh").hidden = false;
+  $("chatFlow").innerHTML = '<p class="empty">正在读取发言…</p>';
+  if (focus && matchMedia("(max-width:760px)").matches) {
+    $("currentTopic").focus({preventScroll:true});
+    $("currentTopic").scrollIntoView({block:"start"});
+  }
+  try {
+    const {discussion} = await request("/api/team/discussion/"+encodeURIComponent(record.id));
+    if (revision!==discussionVersion) return;
+    if (discussion.id!=null && discussion.id!==record.id) throw Error("讨论不匹配");
+    renderDiscussion(discussion);
+  } catch {
+    if (revision===discussionVersion) $("chatFlow").innerHTML = '<p class="empty" role="alert">无法读取历史发言，请刷新本条记录。</p>';
+  }
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+  capabilities();
+  $("reload").addEventListener("click",loadArchive);
+  $("refresh").addEventListener("click",()=>{
+    const record = records.find(r=>r.id===currentDiscId);
+    if (record) selectDiscussion(record,false);
+  });
+  $("discussList").addEventListener("click",event=>{
+    const button = event.target.closest("[data-record]");
+    if (button) selectDiscussion(records[button.dataset.record]);
+  });
+  window.DecisionShell.setIndex(()=>records.map(d=>({
+    title:String(d.topic),meta:"讨论 · "+timeAgo(d.created_at),
+    run:()=>{window.DecisionShell.close();selectDiscussion(d);},
+  })));
+  loadArchive();
+});
+
+function renderDiscussion(disc) {
+  const flow = $("chatFlow");
+  const messages = disc.messages || [];
+  const labels = {0:"开场分析",1:"第一轮发言",2:"交叉质疑",3:"最终决议",99:"人工介入"};
+  const actions = parseActions(disc.final_decision);
+  let markup = actions.length ? `<section class="ws-resolution"><h3>最终决议方案</h3>${actions.map(action=>
+    `<p><strong>${esc(action.name)}</strong> ${esc(action.reason)}</p>`).join("")}</section>` : "";
+  for (const [i,msg] of messages.entries()) {
+    if (i===0 || msg.round!==messages[i-1].round)
+      markup += `<h3 class="round-divider">${esc(labels[msg.round] || "第 "+msg.round+" 轮")}</h3>`;
+    const stance = parseStance(msg.content,msg.stance);
+    const points = parseKeyPoints(msg.content);
+    const human = msg.agent_id==="human";
+    markup += `<article class="msg-card">
+      <header class="ws-meta">
+        <strong>${esc(human?"人工记录":msg.agentName || msg.agent_id)}</strong>
+        ${stance?`<span class="badge ${stanceClassFor(stance)}">${esc(stance)}</span>`:""}
+        <time>${timeAgo(msg.created_at)}</time>
+      </header>
+      <div class="msg-content">${formatContent(msg.content)}</div>
+      ${Array.isArray(points)&&points.length?`<div class="tag-list">${points.map(p=>`<span class="badge">${esc(p)}</span>`).join("")}</div>`:""}
+    </article>`;
+  }
+  flow.innerHTML = markup || '<p class="empty">此主题暂无历史发言。</p>';
+  flow.scrollTop = 0;
+}
+
+const STANCE_CLASS_BY_LABEL = Object.freeze({
+  '看多':'stance-bullish', '偏多':'stance-bullish',
+  '看空':'stance-bearish', '偏空':'stance-bearish',
+  '中性':'stance-neutral', '观望':'stance-neutral',
+  '警戒':'stance-warning'
+});
+function normalizeStance(value) {
+  const label = String(value || '').trim();
+  return Object.prototype.hasOwnProperty.call(STANCE_CLASS_BY_LABEL, label) ? label : '';
+}
+function stanceClassFor(stance) {
+  return STANCE_CLASS_BY_LABEL[normalizeStance(stance)] || '';
+}
+function parseStance(content, fallback) {
+  // Try new format: 📌 观点立场：看多
+  const emojiMatch = String(content || '').match(/📌[^：:]*[：:]?\s*(看多|看空|中性|观望|偏多|偏空|警戒)/);
+  if (emojiMatch) return normalizeStance(emojiMatch[1]);
+  // Try JSON fallback
+  try { const p = JSON.parse(content); return normalizeStance(p?.stance || fallback); }
+  catch { return normalizeStance(fallback); }
+}
+function parseKeyPoints(content) {
+  try {
+    const p = JSON.parse(content);
+    return p?.keyPoints || p?.key_points || p?.opportunities || p?.warnings || p?.risks || [];
+  } catch { return []; }
+}
+function parseActions(content) {
+  try {
+    const p = JSON.parse(content);
+    return Array.isArray(p?.actions) ? p.actions.filter(Boolean) : [];
+  } catch { return []; }
+}
+function formatContent(content) {
+  // If it starts with { or [, it's likely JSON (legacy format) — try to format nicely
+  const trimmed = String(content || '').trim();
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      const p = JSON.parse(trimmed);
+      const parts = [];
+      if(p.summary) parts.push('' + p.summary);
+      if(p.analysis) parts.push('' + p.analysis);
+      if(p.macroView) parts.push('' + p.macroView);
+      if(p.riskAssessment) parts.push('' + p.riskAssessment);
+      if(p.dataAnalysis) parts.push('' + p.dataAnalysis);
+      if(p.pattern) parts.push('形态: ' + p.pattern);
+      if(p.timing) parts.push('' + p.timing);
+      if(p.policyImpact) parts.push('' + p.policyImpact);
+      if(p.consensus) parts.push('共识: ' + p.consensus);
+      if(p.disagreements) parts.push('分歧: ' + p.disagreements);
+      if(p.decision) parts.push('决定: ' + p.decision);
+      if(p.maxPosition) parts.push('仓位: ' + p.maxPosition);
+      if(p.stopLoss) parts.push('止损: ' + p.stopLoss);
+      if(p.support) parts.push('支撑: ' + p.support);
+      if(p.resistance) parts.push('阻力: ' + p.resistance);
+      if(p.backtestSuggestion) parts.push('' + p.backtestSuggestion);
+      if(p.keyPoints?.length) parts.push('要点:\n' + p.keyPoints.map(k => '  • ' + k).join('\n'));
+      if(p.opportunities?.length) parts.push('机会:\n' + p.opportunities.map(k => '  • ' + k).join('\n'));
+      if(p.warnings?.length) parts.push('警告:\n' + p.warnings.map(k => '  • ' + k).join('\n'));
+      if(p.risks?.length) parts.push('风险:\n' + p.risks.map(k => '  • ' + k).join('\n'));
+      if(p.biasWarnings?.length) parts.push('偏差:\n' + p.biasWarnings.map(k => '  • ' + k).join('\n'));
+      if(p.error) parts.push('' + p.error);
+      if (parts.length) return parts.map(p => esc(p)).join('\n\n');
+    } catch {}
+  }
+  // Plain text report (new format) — just escape and preserve line breaks
+  return esc(trimmed);
+}
+
+</script>
+</body>
+</html>

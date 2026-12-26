@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="比较 AI 辅助、无 AI、等权持有和市场参照四组港元模拟成绩，复核决策、成本及证据。">
+    <title>收益验证 · 海隅亚太交易台</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/css/decision.css">
+    <link rel="stylesheet" href="/css/desks.css">
+    <script defer src="/js/decision/shell.js"></script>
+    <script defer src="/js/profit.js"></script>
+  </head>
+  <body data-hy-zone="lab">
+    <a href="#desk" class="desk-skip">跳至收益验证</a>
+    <main id="desk" tabindex="-1">
+      <div class="desk-head">
+        <h1>收益验证</h1>
+        <nav class="desk-nav" aria-label="策略实验">
+          <a href="/fusion.html">历史研究</a>
+          <a href="/workbench.html#lab">策略实验室</a>
+          <a href="/workbench.html#evolution">策略进化</a>
+          <a href="/profit.html" aria-current="page">收益验证</a>
+        </nav>
+      </div>
+      <div class="desk-line">
+        <span id="mode" class="ap-help">港股 / 港元模拟</span>
+        <div class="profit-tools">
+          <label for="runs" id="pick-label" hidden>查看轮次</label>
+          <select id="runs" hidden></select>
+          <div class="desk-buttons">
+            <button type="button" class="ap-quiet" id="refresh">刷新</button>
+            <button type="button" class="ap-quiet" id="export" hidden>导出 JSON</button>
+          </div>
+        </div>
+      </div>
+      <p id="fusion-policy" class="ap-warning" hidden></p>
+      <div id="notice" role="status" aria-live="polite">正在读取本机记录…</div>
+      <noscript>请启用 JavaScript，以读取本机模拟账本。</noscript>
+      <div id="lab" hidden>
+        <section id="empty" class="ap-panel ap-command">
+          <h2>还没有验证记录</h2>
+          <p class="ap-help" id="empty-note">先运行历史回放，比较无 AI 策略与两组被动参照。验证单独记账，不改变托管账户的资金或持仓。</p>
+        </section>
+        <section id="report" class="ap-panel ap-command" aria-label="本轮报告" tabindex="-1" hidden>
+          <div class="ap-bar">
+            <h2 id="evidence"></h2>
+            <p id="as-of" class="ap-help"></p>
+          </div>
+          <dl class="scoreboard">
+            <div><dt><span id="group"></span>净盈亏（港元）</dt><dd id="pnl"></dd><dd id="rate"></dd></div>
+            <div><dt>A − B 账面差（港元）</dt><dd id="gain"></dd><dd id="points"></dd></div>
+            <div><dt><span id="risk-group"></span>最大回撤</dt><dd id="drawdown"></dd><dd id="risk-limit"></dd></div>
+          </dl>
+          <div class="ap-bar">
+            <strong id="verdict" class="ap-tag"></strong>
+            <p id="target"></p>
+          </div>
+          <p id="basis" class="ap-help"></p>
+          <ul id="reasons"></ul>
+        </section>
+        <section class="ap-panel" id="compare-panel" hidden>
+          <div class="ap-bar"><h2>本轮四组对照</h2><span class="ap-help">各组本金相同 · 独立记账</span></div>
+          <div id="comparison"></div>
+          <p class="ap-help">A 与 B 共用量化规则，只有 A 可用模型调整。C 等权持有，D 持有市场代理，两组不按主动仓位与换手上限调仓。市场代理有跟踪误差。</p>
+        </section>
+        <div id="audit" class="ap-panel" hidden>
+          <details>
+            <summary>四组对照与净值曲线</summary>
+            <figure id="chart" hidden>
+              <figcaption>模拟净值（港元）<span id="cursor-date" class="mono"></span></figcaption>
+              <div class="plot">
+                <svg viewBox="0 0 1000 210" preserveAspectRatio="none" aria-hidden="true" id="paths"></svg>
+                <div id="scale"></div>
+              </div>
+              <input type="range" min="0" step="1" aria-label="逐日核对净值" id="cursor">
+              <div id="legend"></div>
+            </figure>
+            <p class="ap-help" id="chart-note"></p>
+            <h3>同期账面差异</h3>
+            <div id="difference"></div>
+            <p class="ap-help">模型漏跑、提议被拒或额度耗尽时，A 不会自动跟随 B 加仓。持有现金也可能让 A 少亏，差额不能单独证明 AI 带来收益。未共同结算前仅供观察，不作排名。</p>
+          </details>
+          <details>
+            <summary>策略分配、选股与拒绝原因</summary>
+            <div id="decisions"></div>
+            <div id="rejections"></div>
+            <h3>前推训练与误差</h3>
+            <div id="training"></div>
+            <h3>候选与预测</h3>
+            <label>查看决策日<select id="day"></select></label>
+            <p class="ap-help" id="proposal"></p>
+            <div id="adjustments"></div>
+            <div id="candidates"></div>
+          </details>
+          <details>
+            <summary>交易成本、模拟成交与退出</summary>
+            <p class="ap-help">金额单位为港元。成交价已含滑点，现金已扣交易费，不重复扣费。模型账单未知时仅列交易口径。压力复算将交易费和滑点同时加倍。</p>
+            <div id="costs"></div>
+            <h3>按标的拆分交易盈亏</h3>
+            <p class="ap-help">价格贡献未扣交易费用，费后交易盈亏已扣该标的交易费和滑点。模型费用按组单列。</p>
+            <div id="attribution"></div>
+            <h3>退出触发与待成交委托</h3><div id="orders"></div>
+            <h3>模拟成交 · 支持分数股</h3><div id="fills"></div>
+          </details>
+          <details>
+            <summary>数据来源、覆盖率与判定规则</summary>
+            <dl id="source" class="ap-facts"></dl>
+            <ul id="notes"></ul>
+            <div id="factors"></div>
+            <p class="ap-help">限本机港元股票目录，未覆盖全港股。缺少可靠来源的因子停用。夏普采用零无风险利率、252 日年化；数据不足或波动为零时不显示。</p>
+            <p class="ap-help">手动结束或未满登记窗口仅供观察。本窗通过要求至少 60 个连续可比前瞻交易日、估值与成本齐全、有效 AI 决策覆盖至少 90% 且有实际模拟成交。A 锁定退出前，离线、行情失败、未派发和被拒均计入应决策时点。A 须结算盈利并超过 B、C、D，回撤不越限，压力复算后仍盈利。通过不代表未来收益。</p>
+          </details>
+        </div>
+        <section id="running" class="ap-panel" hidden>
+          <h2>本轮操作</h2>
+          <p id="next" class="ap-help"></p>
+          <div class="ap-actions">
+            <button type="button" class="ap-primary" id="advance">推进一轮</button>
+            <button type="button" class="ap-danger" id="stop">结束并平仓</button>
+          </div>
+        </section>
+        <div id="experiment-tools" hidden>
+          <h2>新实验与证据</h2>
+          <details id="setup" class="ap-panel">
+            <summary>新建验证</summary>
+            <form id="create" autocomplete="off">
+              <fieldset class="method">
+                <legend>验证方式</legend>
+                <label><input type="radio" name="method" value="history">历史回放</label>
+                <label><input type="radio" name="method" value="forward">前瞻模拟</label>
+              </fieldset>
+              <p id="method-note" class="ap-help"></p>
+              <div class="ap-formline">
+                <label>模拟账户<select name="accountId" id="account"></select></label>
+                <label>目标净收益率（%）<input name="targetPct" type="number" value="5" min="0.01" max="1000" step="any" required></label>
+              </div>
+              <p id="account-note" class="ap-help"></p>
+              <p class="ap-help">各组独立使用相同起始本金，不划转账户资金或持仓。目标用于触发退出，不保证盈利。</p>
+              <fieldset id="consent" hidden disabled>
+                <legend>仅授权本轮前瞻</legend>
+                <p id="model-note" class="ap-help"></p>
+                <label>本轮累计调用次数上限（1–100）
+                  <input name="callLimit" type="number" min="1" max="100" step="1" value="1" required>
+                </label>
+                <p id="plan-note" class="ap-help" aria-live="polite"></p>
+                <label class="check"><input type="checkbox" name="scheduled" required>允许本机定时推进本轮模拟</label>
+                <label class="check"><input type="checkbox" name="allowMarket" required>允许读取本轮所需行情</label>
+                <label class="check" id="paid"><input type="checkbox" name="allowPaid" required>允许调用上述指定模型（可能计费）</label>
+              </fieldset>
+              <p id="blocked" class="ap-warning"></p>
+              <div class="ap-actions">
+                <button class="ap-primary" id="start" type="submit" disabled>运行历史回放</button>
+                <a href="/autopilot.html" data-feature="autonomous-paper-v1" hidden>管理模拟账户 →</a>
+              </div>
+            </form>
+          </details>
+          <details class="ap-panel" id="imports">
+            <summary>导入结构化证据</summary>
+            <p id="import-note" class="ap-help"></p>
+            <p class="ap-help">每次 1–200 条。source 填来源，publishedAt 填发布时间（毫秒时间戳）。行业 sector 的 value 填行业名称；财报 fundamentals、资金流 flow、公告 filing、新闻 news 填 −1 至 1 的数值。系统另记收到时间，不回填过去的决定。</p>
+            <form id="import-form">
+              <label>JSON 数组<textarea id="events" rows="4" required autocomplete="off" spellcheck="false"></textarea></label>
+              <button class="ap-quiet" type="submit">导入证据</button>
+              <p id="import-result" role="status"></p>
+            </form>
+          </details>
+        </div>
+      </div>
+      <nav class="profit-research" aria-label="离线研究报告">
+        <strong>合成行情示例（非真实收益）</strong>
+        <a href="/profit-cross.html">选股与时机</a>
+        <a href="/profit-layers.html">五层收益验证</a>
+        <a href="/profit-cadence.html">调仓频率对照</a>
+      </nav>
+    </main>
+  </body>
+</html>

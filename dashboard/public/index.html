@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>皮皮虾终端 · APAC Research Stack</title>
+  <meta name="description" content="跨市场盯盘、策略回测、量化分析、纸面执行、告警分发和盘后交付，集中在同一套专业研究工作台。"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <link rel="stylesheet" href="/css/terminal.css"/>
+</head>
+<body>
+<div class="app" id="appShell">
+  <!-- ═══ Sidebar ═══════════════════════════════════════════════ -->
+  <aside class="side" id="appSidebar" aria-label="主导航">
+    <div class="side-brand">
+      <div class="brand-ribbon">🦐 皮皮虾终端</div>
+      <div class="logo">皮皮虾终端</div>
+      <div class="logo-sub">跨市场盯盘、AI团队讨论、知识库、策略桥接、纸面执行、告警分发，集中在同一套专业工作台。</div>
+      <div class="side-meta">
+        <div class="meta-chip">SESSION<br>APAC.PRO</div>
+        <div class="meta-chip">FLOW<br>LIVE + RESEARCH</div>
+        <div class="meta-chip">DELIVERY<br>NIGHTLY PACK</div>
+        <div class="meta-chip">EXECUTION<br>PAPER / TDX</div>
+      </div>
+      <div class="side-status">
+        <span class="status-dot"></span>
+        <div>
+          <b>Professional Workspace</b>
+          <span>模式切换、策略实验室、执行归因与客户交付都已经进入同一条流水线。</span>
+        </div>
+      </div>
+    </div>
+    <div class="nav-title">工作区 <span>内部</span></div>
+    <div class="nav" id="nav" role="tablist" aria-label="研究工作区">
+      <div class="nav-group" aria-labelledby="navResearchLabel">
+        <div class="nav-group__label" id="navResearchLabel">研究 Research</div>
+        <button type="button" class="item active" data-tab="market" role="tab" aria-selected="true"><span aria-hidden="true">◉</span>市场总览</button>
+        <button type="button" class="item" data-tab="macro" role="tab" aria-selected="false"><span aria-hidden="true">⌁</span>宏观资产</button>
+        <button type="button" class="item" data-tab="flow" role="tab" aria-selected="false"><span aria-hidden="true">⇄</span>资金期指</button>
+        <button type="button" class="item" data-tab="watch" role="tab" aria-selected="false"><span aria-hidden="true">☆</span>自选股池</button>
+        <button type="button" class="item" data-tab="now" role="tab" aria-selected="false"><span aria-hidden="true">⚡</span>当下推荐</button>
+        <button type="button" class="item" data-tab="daily" role="tab" aria-selected="false"><span aria-hidden="true">◇</span>每日精选</button>
+      </div>
+      <div class="nav-group" aria-labelledby="navExecutionLabel">
+        <div class="nav-group__label" id="navExecutionLabel">执行 Execution</div>
+        <button type="button" class="item" data-tab="review" role="tab" aria-selected="false"><span aria-hidden="true">✓</span>复盘中心</button>
+        <button type="button" class="item" data-tab="risk" role="tab" aria-selected="false"><span aria-hidden="true">◆</span>风控中心</button>
+        <button type="button" class="item" data-tab="evolution" role="tab" aria-selected="false"><span aria-hidden="true">△</span>进化引擎</button>
+        <button type="button" class="item" data-tab="sim" role="tab" aria-selected="false"><span aria-hidden="true">↗</span>决策驾驶舱</button>
+        <button type="button" class="item" data-tab="lab" role="tab" aria-selected="false"><span aria-hidden="true">⌘</span>策略实验室</button>
+      </div>
+      <div class="nav-group" aria-labelledby="navSystemLabel">
+        <div class="nav-group__label" id="navSystemLabel">系统 System</div>
+        <button type="button" class="item" data-tab="openclaw" role="tab" aria-selected="false"><span aria-hidden="true">🧠</span>AI 指挥中心</button>
+      </div>
+    </div>
+    <div class="nav-title" style="margin-top:16px;display:flex;align-items:center;justify-content:space-between">独立模块 <span style="font-size:10px;color:#64748b">新窗口</span></div>
+    <div class="nav">
+      <a href="/team-discuss.html" target="_blank" class="item" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:6px">🦐 团队讨论历史</a>
+      <a href="/knowledge-base.html" target="_blank" class="item" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:6px">📚 知识库系统</a>
+    </div>
+    <div class="side-footer">
+      🦐 皮皮虾终端 v3<br>
+      跨市场盯盘 · AI团队讨论 · 知识库<br>
+      策略回测 · 模拟执行 · 智能爬虫
+    </div>
+  </aside>
+
+  <button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="关闭导航" tabindex="-1"></button>
+
+  <!-- ═══ Main Content ══════════════════════════════════════════ -->
+  <main class="main">
+    <header class="app-topbar">
+      <div class="app-topbar__identity">
+        <button type="button" class="icon-button app-topbar__menu" id="navToggle" aria-controls="appSidebar" aria-expanded="false" aria-label="打开导航">☰</button>
+        <button type="button" class="icon-button app-topbar__collapse" id="sidebarCollapse" aria-controls="appSidebar" aria-pressed="false" aria-label="折叠侧栏">⇤</button>
+        <div>
+          <div class="app-topbar__eyebrow">APAC RESEARCH STACK</div>
+          <div class="app-topbar__title" id="activeWorkspaceTitle">市场总览</div>
+        </div>
+      </div>
+      <div class="app-topbar__status"><span class="status-dot"></span><span>本地研究环境</span></div>
+    </header>
+    <div class="t-mode-banner" id="globalModeBanner">当前系统模式：融合大屏</div>
+
+    <!-- ── Tab: 市场总览 ──────────────────────────────────────── -->
+    <section class="tab-content active" data-tab="market">
+      <div class="g-terminal">
+        <div class="t-panel--accent">
+          <div class="t-heading">Mode Matrix</div>
+          <div class="t-copy mt-1">切换整个系统的市场视角，带动策略、模拟、复盘、交付和桥接一并切换。</div>
+          <div class="g-inline mt-2" id="marketModeSwitch">
+            <button class="t-mode-btn active" onclick="switchMarketMode('fusion')">融合大屏</button>
+            <button class="t-mode-btn" onclick="switchMarketMode('cn')">沪深A</button>
+            <button class="t-mode-btn" onclick="switchMarketMode('hk')">港股</button>
+            <button class="t-mode-btn" onclick="switchMarketMode('jp')">日股</button>
+            <button class="t-mode-btn" onclick="switchMarketMode('kr')">韩股</button>
+          </div>
+        </div>
+        <div class="t-panel">
+          <div class="t-heading">Command Deck</div>
+          <div class="t-copy mt-1">盘中刷新、模式总览、日报生成、观点同步与建议模板统一从这里发起。</div>
+          <div class="g-inline mt-2">
+            <input id="code" value="600744" placeholder="输入股票代码或跨市场符号"/>
+            <button onclick="loadData()">刷新行情</button>
+            <button onclick="MarketHub.loadOverview(true)">刷新模式面板</button>
+            <button onclick="MarketHub.runReport()">生成今晚日报</button>
+            <button class="btn-ghost" onclick="postAssistantComment()">同步观点</button>
+            <button class="btn-ghost" onclick="applyTemplateOpinion()">一键建议</button>
+          </div>
+          <div class="g-inline mt-2">
+            <input id="marketHubAsOf" type="date" style="width:150px"/>
+            <button class="btn-ghost" onclick="MarketHub.loadOverview(true)">按日期回放</button>
+            <button class="btn-ghost" onclick="MarketHub.clearReplay()">实时模式</button>
+            <span class="t-label">市场总览历史回放只读，不触发真实刷新和桥接。</span>
+          </div>
+          <div class="g-inline mt-2">
+            <span class="t-pill" id="marketModePill">融合大屏</span>
+            <span class="t-pill" id="fresh">实时</span>
+            <span class="t-label" id="marketHubStatus">模式流待连接</span>
+            <span class="t-label" id="status">待加载</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="t-panel--hero mb-2">
+        <div id="marketHubHero">加载模式总览中...</div>
+        <div class="g-3 mt-2" id="marketHubHeroCards"></div>
+        <div id="marketHubChart" style="height:280px;margin-top:12px"></div>
+        <div class="g-hub">
+          <div class="g-stack">
+            <div class="t-card" id="marketHubSectorBox">板块热区加载中...</div>
+            <div class="t-card" id="marketHubMacroBox">宏观资产面板加载中...</div>
+            <div class="t-card" id="marketHubCapitalFlowBox">A股资金 / 股指期货面板加载中...</div>
+            <div class="t-card" id="marketHubNewsDigestBox">新闻摘要加载中...</div>
+            <div class="t-card" id="marketHubWorkspaceBox">模式说明加载中...</div>
+          </div>
+          <div class="g-stack">
+            <div class="t-card" id="marketHubQuantBox">AI 量化模块加载中...</div>
+            <div class="t-card" id="marketHubPaperBox">模式模拟交易加载中...</div>
+            <div class="t-card" id="marketHubAlertCenterBox">模式告警中心加载中...</div>
+            <div class="t-card" id="marketHubAttributionBox">执行归因加载中...</div>
+            <div class="t-card" id="marketHubDeliveryBox">交付中心加载中...</div>
+            <div class="t-card" id="marketHubConnectorBox">盯盘软件桥接加载中...</div>
+            <div class="t-card" id="marketHubReportBox">日报草稿加载中...</div>
+            <div class="t-card" id="marketHubStreamBox">实时流状态待建立...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="t-panel mb-2">
+        <div class="t-heading">个股真实K线图</div>
+        <div id="chart" style="height:440px;margin-top:8px"></div>
+      </div>
+      <div class="t-alert" id="alertBar">⚡ 异常波动监控：加载中...</div>
+      <div class="g-4" id="cards"></div>
+
+      <div class="g-analysis">
+        <div class="t-panel--accent">
+          <div class="t-heading">结构分析台</div>
+          <span class="t-label">Candlestick + Trend Review</span>
+          <div class="g-2 mt-2">
+            <div class="t-card"><div class="t-heading" style="font-size:12px">K线教学解读</div><div id="teachBox" class="t-copy mt-1"></div></div>
+            <div class="t-card"><div class="t-heading" style="font-size:12px">策略点评</div><div id="eval" class="t-copy mt-1"></div></div>
+          </div>
+        </div>
+        <div class="t-panel--warn">
+          <div class="t-heading">主观席位</div>
+          <span class="t-label">House View + Message Bus</span>
+          <div class="t-card mt-2" id="opinionBox" style="line-height:1.9"></div>
+          <div class="g-2 mt-2">
+            <div class="t-card"><div class="t-heading" style="font-size:12px">当下推荐</div><div id="nowPick" class="t-copy mt-1">等待触发信号...</div></div>
+            <div class="t-card"><div class="t-heading" style="font-size:12px">每日精选</div><div id="dailyPick" class="t-copy mt-1">收盘后生成。</div></div>
+          </div>
+          <div class="t-card mt-2">
+            <div class="t-heading" style="font-size:12px">沟通同步区</div>
+            <textarea id="msg" rows="3" placeholder="记录你当前计划"></textarea>
+            <div class="g-inline mt-1"><button onclick="postNote('user')">发到消息流</button></div>
+            <ul class="t-list" id="notes"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Tab: 宏观资产 ──────────────────────────────────────── -->
+    <section class="tab-content" data-tab="macro">
+      <div class="g-hero">
+        <div class="t-panel--accent"><div class="t-kicker">Macro Cross-Asset Deck</div><div class="t-title mt-1">宏观资产</div><div class="t-copy mt-1">把美元指数、VIX、贵金属、能源和通胀线拆成单独工作台，直接服务策略判断和回测语境。</div></div>
+        <div class="t-panel">
+          <div class="t-kicker">Controls</div>
+          <div class="g-inline mt-2"><input id="macroDeskAsOf" type="date" style="width:150px"/><button onclick="MacroDesk.load(true)">刷新宏观模块</button><button class="btn-ghost" onclick="MacroDesk.clearReplay()">实时模式</button><span class="t-label" id="macroDeskStatus">实时模式</span></div>
+        </div>
+      </div>
+      <div class="t-panel--hero mt-2">
+        <div id="macroDeskHero">宏观资产模块加载中...</div>
+        <div class="g-2 mt-2">
+          <div class="t-card" id="macroDeskSnapshot">核心快照加载中...</div>
+          <div class="t-card" id="macroDeskInflation">通胀项加载中...</div>
+        </div>
+        <div class="g-2 mt-2">
+          <div class="t-card" id="macroDeskRiskAssets">美元 / 波动 / 利率加载中...</div>
+          <div class="t-card" id="macroDeskCommodityAssets">贵金属 / 能源加载中...</div>
+        </div>
+        <div class="t-card mt-2" id="macroDeskDrivers">环境驱动加载中...</div>
+      </div>
+    </section>
+
+    <!-- ── Tab: 资金期指 ──────────────────────────────────────── -->
+    <section class="tab-content" data-tab="flow">
+      <div class="g-hero">
+        <div class="t-panel--accent"><div class="t-kicker">Capital Flow Console</div><div class="t-title mt-1">资金期指</div><div class="t-copy mt-1">把机构、游资、主力净流入和股指期货多空增减拆成单独页面，专门服务 A 股当日强弱判断。</div></div>
+        <div class="t-panel">
+          <div class="t-kicker">Controls</div>
+          <div class="g-inline mt-2"><input id="capitalFlowAsOf" type="date" style="width:150px"/><button onclick="CapitalFlowDesk.load(true)">刷新资金模块</button><button class="btn-ghost" onclick="CapitalFlowDesk.clearReplay()">实时模式</button><span class="t-label" id="capitalFlowStatus">实时模式</span></div>
+          <div class="t-label mt-1">该模块固定读取沪深A链路；当前系统模式不是沪深A时，页面只改变策略语境，不改变资金源口径。</div>
+        </div>
+      </div>
+      <div class="t-panel--hero mt-2">
+        <div id="capitalFlowHero">A股资金 / 股指期货模块加载中...</div>
+        <div class="g-2 mt-2">
+          <div class="t-card" id="capitalFlowSnapshot">核心快照加载中...</div>
+          <div class="t-card" id="capitalFlowLeaders">主力流入热区加载中...</div>
+        </div>
+        <div class="g-2 mt-2">
+          <div class="t-card" id="capitalFlowInstitution">机构席位加载中...</div>
+          <div class="t-card" id="capitalFlowHotMoney">游资席位加载中...</div>
+        </div>
+        <div class="g-2 mt-2">
+          <div class="t-card" id="capitalFlowStocks">主力净占比个股加载中...</div>
+          <div class="t-card" id="capitalFlowFutures">股指期货多空加载中...</div>
+        </div>
+        <div class="t-card mt-2" id="capitalFlowDrivers">资金环境驱动加载中...</div>
+      </div>
+    </section>
+
+    <!-- ── Tab: 自选股池 ──────────────────────────────────────── -->
+    <section class="tab-content" data-tab="watch">
+      <div class="g-hero">
+        <div class="t-panel"><div class="t-kicker">Watchlist Matrix</div><div class="t-title mt-1">自选股池</div><div class="t-copy mt-1">按市场模式维护核心仓、观察仓和短打仓，并把新闻、复盘和导出联动到同一块工作区。</div></div>
+        <div class="t-panel">
+          <div class="t-kicker">Controls</div>
+          <div class="g-inline mt-2"><input id="watchCode" placeholder="输入代码"/><select id="watchGroup"><option value="core">核心仓</option><option value="observe" selected>观察仓</option><option value="scalp">短打仓</option></select><button onclick="Watchlist.add()">加入</button><button onclick="Watchlist.load()">刷新自选</button><button class="btn-ghost" onclick="Watchlist.cleanup()">整理去重</button><button class="btn-ghost" onclick="Watchlist.exportJson()">导出JSON</button><button class="btn-ghost" onclick="Watchlist.importJson()">导入JSON</button><button class="btn-ghost" onclick="Watchlist.importTdx()">导入通达信</button><select id="watchSort" onchange="Watchlist.load()"><option value="default">默认顺序</option><option value="pct_desc">涨跌幅↓</option><option value="pct_asc">涨跌幅↑</option><option value="trend">按趋势</option></select></div>
+          <div class="g-inline mt-2"><input id="watchBatch" placeholder="批量导入代码，逗号分隔" style="min-width:320px"/><button onclick="Watchlist.batchAdd()">批量导入</button></div>
+        </div>
+      </div>
+      <div class="g-workspace mt-2">
+        <div class="t-card" id="watchListBox">加载中...</div>
+        <div class="g-stack"><div class="t-panel"><div class="t-heading">新闻联动</div><div class="g-inline mt-1"><button onclick="Watchlist.loadNews()">刷新自选新闻</button><span class="t-label" id="newsStatus">待命</span></div></div><div class="t-card" id="watchNewsBox">自选新闻加载中...</div></div>
+      </div>
+    </section>
+
+    <!-- ── Tab: 当下推荐 ──────────────────────────────────────── -->
+    <section class="tab-content" data-tab="now">
+      <div class="g-hero">
+        <div class="t-panel"><div class="t-kicker">Signal Queue</div><div class="t-title mt-1">当下推荐</div><div class="t-copy mt-1">盘中触发、执行提醒和导出任务的信号队列。</div></div>
+        <div class="t-panel"><div class="t-kicker">Controls</div><div class="g-inline mt-2"><button onclick="Signals.loadNow()">刷新推荐</button><label class="t-label"><input type="checkbox" id="soundAlert" checked/> 声音提醒</label><input id="scoreThreshold" type="number" value="70" style="width:90px"/><span class="t-label">触发阈值</span><button class="btn-ghost" onclick="Signals.exportTxt()">导出TXT</button><button class="btn-ghost" onclick="Signals.exportCsv()">导出CSV</button><input id="nowAsOf" type="date" style="width:150px"/><button class="btn-ghost" onclick="Signals.clearReplay()">实时模式</button><span class="t-label" id="nowStatus">实时模式</span></div></div>
+      </div>
+      <div class="g-workspace mt-2">
+        <div class="t-card" id="nowOnly">等待策略触发...</div>
+        <div class="g-stack"><div class="t-card" id="alertQueue">条件告警队列：暂无</div><div class="t-card" id="execChecklist">执行清单：暂无待办</div></div>
+      </div>
+    </section>
+
+    <!-- ── Tab: 每日精选 ──────────────────────────────────────── -->
+    <section class="tab-content" data-tab="daily">
+      <div class="g-hero">
+        <div class="t-panel"><div class="t-kicker">Daily Package</div><div class="t-title mt-1">每日精选</div><div class="t-copy mt-1">日内观察收束成可复用的盘后产物。</div></div>
+        <div class="t-panel"><div class="t-kicker">Actions</div><div class="g-inline mt-2"><button onclick="Signals.generateDaily()">生成今日精选</button><button class="btn-ghost" onclick="Signals.exportTxt()">导出文本</button><button class="btn-ghost" onclick="Signals.syncDailyOpinion()">同步到观点位</button><button class="btn-ghost" onclick="Signals.pushDailyNote()">推送到消息流</button><button class="btn-ghost" onclick="Signals.nextDayPlan()">次日计划</button></div><div class="t-label mt-1" id="dailyActionStatus">待命</div></div>
+      </div>
+      <div class="t-card mt-2" id="dailyOnly">收盘后自动生成精选列表。</div>
+    </section>
+
+    <!-- ── Tab: 复盘中心 ──────────────────────────────────────── -->
+    <section class="tab-content" data-tab="review">
+      <div class="g-hero">
+        <div class="t-panel"><div class="t-kicker">Review Journal</div><div class="t-title mt-1">复盘中心</div><div class="t-copy mt-1">执行结果、错因、胜率曲线和策略统计压到同一块复盘台。</div></div>
+        <div class="t-panel"><div class="t-kicker">Input</div><textarea id="reviewInput" rows="3" placeholder="记录今天的策略执行、错因、明天计划" class="w-full mt-2"></textarea><div class="g-inline mt-2"><select id="reviewTag"><option>成功</option><option>失败</option><option selected>待观察</option></select><button onclick="Review.add()">写入复盘</button><button class="btn-ghost" onclick="Review.exportCsv()">导出CSV</button><select id="reviewFilter" onchange="Review.load()"><option value="">全部</option><option>成功</option><option>失败</option><option>待观察</option></select><input id="reviewCodeFilter" placeholder="代码筛选" style="width:150px"/><select id="reviewDays" onchange="Review.load()"><option value="0">全部时间</option><option value="7">近7天</option><option value="30">近30天</option></select><input id="reviewAsOf" type="date" style="width:150px"/><button class="btn-ghost" onclick="Review.clearReplay()">实时模式</button><button onclick="Review.load()">筛选</button><span class="t-label" id="reviewStatus">实时模式</span></div></div>
+      </div>
+      <div class="g-workspace mt-2">
+        <div class="g-stack">
+          <div class="t-card" id="reviewStats">统计加载中...</div>
+          <div class="t-card" id="hitRateBox">命中率加载中...</div>
+          <div class="t-card"><div class="t-heading" style="font-size:12px">胜率曲线</div><div id="winCurve" style="height:100px"></div></div>
+          <div class="t-card" id="reviewSummaryBox">复盘结论加载中...</div>
+          <div class="t-card" id="reviewActionBox">复盘动作加载中...</div>
+        </div>
+        <div class="g-stack">
+          <div class="t-card" id="reviewFocusBox">焦点代码加载中...</div>
+          <div class="t-card" id="reviewTimelineBox">复盘节奏加载中...</div>
+          <div class="t-card" id="reviewBox">暂无复盘记录</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Tab: 风控中心 ──────────────────────────────────────── -->
+    <section class="tab-content" data-tab="risk">
+      <div class="g-hero">
+        <div class="t-panel"><div class="t-kicker">Risk Envelope</div><div class="t-title mt-1">风控中心</div><div class="t-copy mt-1">按市场模式定义仓位、止损、止盈和备注。</div></div>
+        <div class="t-panel"><div class="t-kicker">Controls</div><div class="g-inline mt-2"><select id="riskMode"><option>稳健</option><option selected>平衡</option><option>激进</option></select><input id="maxPos" type="number" placeholder="最大仓位%" style="width:120px"/><input id="stopLoss" type="number" placeholder="止损%" style="width:100px"/><input id="takeProfit" type="number" placeholder="止盈%" style="width:100px"/></div><textarea id="riskNote" rows="2" placeholder="风控备注" class="w-full mt-2"></textarea><div class="g-inline mt-2"><input id="riskAsOf" type="date" style="width:150px"/><button class="btn-ghost" onclick="Risk.clearReplay()">实时模式</button><button onclick="Risk.save()">保存风控参数</button><span class="t-label" id="riskStatus">实时模式</span></div></div>
+      </div>
+      <div class="t-card mt-2" id="riskBox">加载中...</div>
+    </section>
+
+    <!-- ── Tab: 进化引擎 ──────────────────────────────────────── -->
+    <section class="tab-content" data-tab="evolution">
+      <div class="g-hero">
+        <div class="t-panel"><div class="t-kicker">Evolution Loop</div><div class="t-title mt-1">进化引擎</div><div class="t-copy mt-1">规则版本、改进清单和学习日志做成连续迭代面板。</div></div>
+        <div class="t-panel"><div class="t-kicker">Inputs</div><div class="g-inline mt-2"><input id="ruleVersion" placeholder="规则版本 v1.0.1" style="width:180px"/><button onclick="Evolution.saveVersion()">更新版本</button></div><div class="g-inline mt-2"><input id="improveInput" placeholder="今日改进点" style="min-width:320px"/><button onclick="Evolution.addImprovement()">添加</button></div><div class="g-inline mt-2"><input id="learnInput" placeholder="学习日志" style="min-width:320px"/><button onclick="Evolution.addLearning()">记录</button></div></div>
+      </div>
+      <div class="g-workspace mt-2">
+        <div class="t-card" id="evolutionSummary">加载中...</div>
+        <div class="g-stack"><div class="t-card" id="improveList">改进清单加载中...</div><div class="t-card" id="insightList">自动洞察加载中...</div><div class="t-card" id="learningList">学习日志加载中...</div></div>
+      </div>
+    </section>
+
+    <!-- ── Tab: 决策驾驶舱 ────────────────────────────────────── -->
+    <section class="tab-content" data-tab="sim">
+      <div class="g-hero">
+        <div class="t-panel--accent"><div class="t-kicker">Paper Execution Deck</div><div class="t-title mt-1">模拟交易</div><div class="t-copy mt-1">纸面账户、候选榜、计划池、纪律看板和风险雷达集中在同一套模式化执行台里。</div></div>
+        <div class="t-panel--success"><div class="t-kicker">Execution Brief</div><div class="t-copy mt-1">把研究结果压到影子账本里，看预算、纪律和候选池是否真的能执行。</div></div>
+      </div>
+      <div class="g-strip">
+        <div class="t-stat t-stat--accent"><span class="t-stat__label">Account Mode</span><span class="t-stat__value">Paper Only</span><span class="t-stat__desc">每个市场独立维护资金、仓位和执行记录。</span></div>
+        <div class="t-stat t-stat--success"><span class="t-stat__label">Execution Lens</span><span class="t-stat__value">Plan → Trade</span><span class="t-stat__desc">候选榜、计划池、纪律看板按执行顺序排布。</span></div>
+        <div class="t-stat t-stat--warn"><span class="t-stat__label">Auto Engine</span><span class="t-stat__value">Threshold Driven</span><span class="t-stat__desc">自动策略在预算、阈值和间隔都明确时启用。</span></div>
+        <div class="t-stat t-stat--danger"><span class="t-stat__label">Discipline</span><span class="t-stat__value">Journal First</span><span class="t-stat__desc">行为日志和市场日志并列保留。</span></div>
+      </div>
+      <div class="t-panel mt-2">
+        <div class="t-heading">模拟交易控制台</div><span class="t-label">完全仿真，不连接真实下单</span>
+        <div class="g-2 mt-2">
+          <div class="t-sim-box"><div class="t-heading" style="font-size:12px">交易执行区</div><div class="g-inline mt-1"><input id="simCode" placeholder="输入模拟代码" style="width:140px"/><input id="simBudget" type="number" placeholder="买入金额" style="width:120px" value="2000"/><button onclick="Simulator.buy()">模拟买入</button><input id="simSellShares" type="number" placeholder="卖出股数" style="width:120px" value="100"/><button onclick="Simulator.sell()">模拟卖出</button></div></div>
+          <div class="t-sim-box"><div class="t-heading" style="font-size:12px">收益目标区</div><div class="g-inline mt-1"><input id="goalDailyPct" type="number" step="0.1" placeholder="日目标%" style="width:100px"/><input id="goalMonthPct" type="number" step="0.1" placeholder="月目标%" style="width:100px"/><input id="goalDailyAmt" type="number" placeholder="日目标金额" style="width:120px"/><button onclick="Simulator.saveGoals()">保存目标</button><button onclick="Simulator.loadSummary()">刷新账户</button></div></div>
+        </div>
+        <div class="t-sim-box mt-2"><div class="t-heading" style="font-size:12px">自动交易引擎</div><div class="g-inline mt-1"><label class="t-label"><input type="checkbox" id="simAutoEnabled"/> 自动模拟</label><input id="simBuyTh" type="number" style="width:100px" placeholder="买入阈值"/><input id="simSellTh" type="number" style="width:100px" placeholder="卖出阈值"/><input id="simMaxBudget" type="number" style="width:120px" placeholder="单次最大买入"/><input id="simInterval" type="number" style="width:100px" placeholder="间隔分钟"/><button onclick="Simulator.saveAuto()">保存自动策略</button><button onclick="Simulator.autoNow()">立即自动决策</button><button class="btn-ghost" onclick="Simulator.closeReview()">收盘复盘</button></div></div>
+        <div class="t-sim-box mt-2"><div class="t-heading" style="font-size:12px">学习日志区</div><div class="g-inline mt-1"><input id="behaviorLogInput" placeholder="行为记录" style="min-width:280px"/><button onclick="Simulator.addLog('behavior')">记录行为</button><input id="marketLogInput" placeholder="市场记录" style="min-width:280px"/><button onclick="Simulator.addLog('market')">记录市场</button><input id="simAsOf" type="date" style="width:150px"/><button class="btn-ghost" onclick="Simulator.clearReplay()">实时模式</button><span class="t-label" id="simStatus">实时模式</span></div></div>
+        <div class="g-2 mt-2">
+          <div class="t-card" id="simDigestCard">执行摘要加载中...</div>
+          <div class="t-card" id="simGoalCard">目标进度加载中...</div>
+        </div>
+        <div class="g-2 mt-2">
+          <div class="t-card" id="simEngineCard">自动引擎状态加载中...</div>
+          <div class="t-card" id="simPlanOpsCard">执行准备加载中...</div>
+        </div>
+        <div class="t-card mt-2" id="battleCard">明日作战卡加载中...</div>
+        <div class="g-inline mt-2"><select id="candidateFilter" onchange="Simulator.loadCandidates()"><option value="all">全部</option><option value="可买">只看可买</option><option value="观察">只看观察</option><option value="回避">只看回避</option></select></div>
+        <div class="t-card mt-2" id="candidateCard">候选榜加载中...</div>
+        <div class="t-card mt-2" id="planPoolCard">模拟计划池加载中...</div>
+        <div class="g-2 mt-2"><div class="t-card" id="disciplineCard">执行纪律看板加载中...</div><div class="t-card" id="riskRadar">持仓风险雷达加载中...</div></div>
+        <div class="t-card mt-2" id="simSummary">模拟账户加载中...</div>
+        <div class="t-card mt-2" id="simPositions">持仓加载中...</div>
+        <div class="t-card mt-2" id="simTrades">交易记录加载中...</div>
+      </div>
+    </section>
+
+    <!-- ── Tab: 策略实验室 ────────────────────────────────────── -->
+    <section class="tab-content" data-tab="lab">
+      <div class="g-hero">
+        <div class="t-panel--accent"><div class="t-kicker">Research Factory</div><div class="t-title mt-1">策略实验室</div><div class="t-copy mt-1">回测、因子分析、部署门槛和产品化方向压成可交付的策略工作台。</div></div>
+        <div class="t-panel--warn"><div class="t-kicker">Lab Brief</div><div class="t-copy mt-1">不是"分数好看"，而是能不能上线观察、接下来缺什么、如何包装给客户。</div></div>
+      </div>
+      <div class="g-strip">
+        <div class="t-stat t-stat--accent"><span class="t-stat__label">Backtest Core</span><span class="t-stat__value">Readable Curve</span><span class="t-stat__desc">权益曲线、评分和交易片段放在同一视角里。</span></div>
+        <div class="t-stat t-stat--success"><span class="t-stat__label">Deployment Gate</span><span class="t-stat__value">Observe Ready</span><span class="t-stat__desc">数据覆盖、实时接线、风控拆成门槛。</span></div>
+        <div class="t-stat t-stat--warn"><span class="t-stat__label">Product Angle</span><span class="t-stat__value">Sellable Research</span><span class="t-stat__desc">每个模式下都要能回答交付成什么。</span></div>
+        <div class="t-stat t-stat--danger"><span class="t-stat__label">Residual Risk</span><span class="t-stat__value">Walk-Forward</span><span class="t-stat__desc">高分策略也默认需要样本外滚动验证。</span></div>
+      </div>
+      <div class="t-panel--hero mt-2">
+        <div class="g-inline">
+          <span class="t-pill" id="strategyLabModePill">融合大屏</span>
+          <input id="strategyLabAsOf" type="date" style="width:150px" />
+          <button onclick="StrategyLab.load(true)">刷新策略实验室</button>
+          <button class="btn-ghost" onclick="StrategyLab.clearReplay()">实时模式</button>
+          <button class="btn-ghost" onclick="StrategyLab.exportPack()">导出研究包</button>
+          <span class="t-label" id="strategyLabStatus">等待加载...</span>
+        </div>
+        <div class="t-card mt-2">
+          <div class="t-heading">通达信公式回测</div>
+          <div class="g-inline mt-1">
+            <input id="strategyTdxName" placeholder="公式名称" style="width:180px"/>
+            <input id="strategyTdxSymbol" placeholder="SH600744 / HK00700 / T7203" style="width:220px"/>
+            <input id="strategyTdxScanLimit" type="number" min="4" max="24" value="12" placeholder="扫描样本数" style="width:120px"/>
+            <select id="strategyTdxScanSource" style="width:140px">
+              <option value="mode" selected>模式样本</option>
+              <option value="watchlist">自选池</option>
+              <option value="tdx">通达信BLK</option>
+            </select>
+            <button onclick="StrategyLab.runTdx()">运行并接入实验室</button>
+            <button class="btn-ghost" onclick="StrategyLab.syncTdx()">同步到通达信</button>
+            <button class="btn-ghost" onclick="StrategyLab.clearTdx()">清除公式</button>
+          </div>
+          <div class="t-label mt-1">历史回放日期留空时按实时链路运行；填写日期后，将按该日快照与截至该日的历史行情回放。</div>
+          <textarea id="strategyTdxFormula" rows="4" placeholder="例如：XG:CROSS(MA(C,5),MA(C,10));" class="w-full mt-2"></textarea>
+          <div class="t-label mt-1" id="strategyLabTdxStatus">待命</div>
+          <div class="t-card--mini mt-2" id="strategyLabTdxBox">未配置通达信公式</div>
+        </div>
+        <div class="g-lab mt-2">
+          <div class="g-stack">
+            <div id="strategyLabHeroBox">策略实验室初始化中...</div>
+            <div class="t-card" id="strategyLabCardsBox">策略卡片加载中...</div>
+            <div class="t-card"><div class="t-heading">回测权益曲线</div><div id="strategyLabEquityChart" style="height:260px;margin-top:8px"></div></div>
+          </div>
+          <div class="g-stack">
+            <div class="t-card" id="strategyLabValueBox">价值引擎加载中...</div>
+            <div class="t-card" id="strategyLabOpsBox">研究治理加载中...</div>
+            <div class="t-card" id="strategyLabDetailBox">策略细节加载中...</div>
+            <div class="t-card"><div class="t-heading">策略评分与回撤</div><div id="strategyLabFactorChart" style="height:260px;margin-top:8px"></div></div>
+            <div class="t-card" id="strategyLabTradeBox">最近交易片段加载中...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Tab: OpenClaw 控制台 ────────────────────────────────── -->
+    <section class="tab-content" data-tab="openclaw">
+      <div class="page-header">
+        <div class="page-header__identity">
+          <div class="page-header__title">研究历史与诊断</div>
+          <div class="page-header__subtitle">旧对话、模型接管和自动轮询已停用，历史结果仅供查阅。<a href="/">返回工作台</a></div>
+        </div>
+        <div class="status-line"><span class="t-pill">兼容视图</span><span id="openclawActionStatus">OpenClaw 历史状态</span></div>
+      </div>
+
+      <div class="workspace-grid ai-workspace">
+        <section class="ai-chat-pane" aria-labelledby="aiChatHeading">
+          <div class="ai-chat-pane__header">
+            <div>
+              <div class="t-heading" id="aiChatHeading">AI 对话历史</div>
+              <div class="t-label mt-1">只读 · 历史意见不代表当前行情</div>
+            </div>
+          </div>
+          <div id="aiChatMessages" aria-live="polite">
+            <div style="text-align:center;color:#64748b;font-size:12px;padding:40px 0">暂无对话历史</div>
+          </div>
+        </section>
+
+        <aside class="command-rail" aria-label="AI 任务上下文">
+          <div class="t-card">
+            <div class="t-heading">任务上下文</div>
+            <div class="command-grid mt-2">
+              <label class="form-field">公告市场<select id="openclawExchange"><option value="HKEX" selected>HKEX 公告</option><option value="ASX">ASX 公告</option><option value="JPX">JPX 公告</option></select></label>
+              <label class="form-field">新闻源<select id="openclawNewsSourceMode"><option value="hybrid" selected>混合</option><option value="browser">浏览器</option><option value="api">API</option></select></label>
+              <label class="form-field">新闻关键词<input id="openclawQuery" placeholder="主题或公司"/></label>
+              <label class="form-field form-field--wide">主观判断<textarea id="openclawHouseView" rows="3" placeholder="可选：叠加今日 house view"></textarea></label>
+            </div>
+          </div>
+          <div class="t-card">
+            <div class="t-heading">执行动作</div>
+            <div class="command-actions mt-2">
+              <button onclick="OpenClaw.runSnapshot()">拉 APAC 快照</button>
+              <button onclick="OpenClaw.runHeadlines()">拉新闻流</button>
+              <button onclick="OpenClaw.runClosePackage()">生成收评</button>
+              <button class="btn-ghost" onclick="OpenClaw.loadStatus()">检查 MCP</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="openclaw-result-grid">
+        <div class="t-card" id="openclawBrainDecisionBox">暂无历史模型决策</div>
+        <div class="t-card" id="openclawMarketBox">APAC 市场快照待生成...</div>
+        <div class="t-card" id="openclawTrendBox">趋势引擎待生成...</div>
+        <div class="t-card" id="openclawSectorBox">APAC 板块热区待生成...</div>
+        <div class="t-card" id="openclawNewsBox">APAC 新闻流待生成...</div>
+        <div class="t-card" id="openclawReportBox">亚太收评待生成...</div>
+      </div>
+
+      <details class="detail-disclosure" data-ui-persist="openclawAutopilot">
+        <summary>旧版模型轮询历史（已停用）</summary>
+        <div class="t-card" id="openclawBrainAutopilotBox">暂无历史轮询记录</div>
+      </details>
+
+      <details class="detail-disclosure" data-ui-persist="openclawDiagnostics">
+        <summary>Provider、Agent 与系统诊断</summary>
+        <div class="detail-grid">
+          <div class="t-card" id="openclawSettingsBox">官方直连接入加载中...</div>
+          <div class="t-card" id="openclawConnectivityBox">暂无历史连通性记录</div>
+          <div class="t-card" id="openclawAgentBox">暂无 Agent 历史记录</div>
+          <div class="t-card" id="openclawBrainBox">暂无历史模型状态</div>
+          <div class="t-card" id="openclawStatusBox">MCP 状态加载中...</div>
+          <div class="t-card" id="openclawHealthBox">健康概览加载中...</div>
+          <div class="t-card" id="openclawSkillsBox">Skills 状态加载中...</div>
+          <div class="t-card" id="openclawProviderBox">官方直连接入诊断加载中...</div>
+          <div class="t-card" id="openclawStreamBox">实时流状态待建立...</div>
+        </div>
+      </details>
+    </section>
+  </main>
+</div>
+
+<div class="t-toast" id="actionToast" role="status" aria-live="polite" aria-atomic="true">已执行</div>
+
+<!-- ═══ Module Scripts ═══════════════════════════════════════════ -->
+<script src="/js/helpers.js"></script>
+<script src="/js/terminal-ui.js"></script>
+<script src="/js/state.js"></script>
+<script src="/js/ui-shell.js"></script>
+<script src="/js/modules/api.js"></script>
+<script src="/js/modules/charts.js"></script>
+<script src="/js/modules/market-hub.js"></script>
+<script src="/js/modules/openclaw.js"></script>
+<script src="/js/modules/strategy-lab.js"></script>
+<script src="/js/modules/tabs.js"></script>
+<script src="/js/modules/streams.js"></script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   OpenClaw Terminal · App Bootstrap v2.0
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Toast ────────────────────────────────────────────────────── */
+const Toast = (() => {
+  let timer = null;
+  function show(text, isErr = false) {
+    const el = document.getElementById('actionToast');
+    if (!el) return;
+    el.textContent = text || '已执行';
+    el.setAttribute('role', isErr ? 'alert' : 'status');
+    el.style.display = 'block';
+    el.style.borderColor = isErr ? '#7f1d1d' : '#2d4b80';
+    el.style.color = isErr ? '#fecaca' : '#cfe2ff';
+    clearTimeout(timer);
+    timer = setTimeout(() => { el.style.display = 'none'; }, 1400);
+  }
+  return { show };
+})();
+
+/* ── Tab Navigation ───────────────────────────────────────────── */
+document.getElementById('nav').addEventListener('click', e => {
+  const item = e.target.closest('.item');
+  if (!item) return;
+  const tab = item.dataset.tab;
+  document.querySelectorAll('#nav .item').forEach(el => el.classList.toggle('active', el === item));
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+  if (typeof Charts !== 'undefined' && Charts.resizeAll) {
+    requestAnimationFrame(() => Charts.resizeAll());
+    setTimeout(() => Charts.resizeAll(), 120);
+  }
+  // Lazy-load tab data
+  if (tab === 'macro') MacroDesk.load();
+  if (tab === 'flow') CapitalFlowDesk.load();
+  if (tab === 'watch') Watchlist.load();
+  if (tab === 'now') Signals.loadNow();
+  if (tab === 'daily') Signals.loadDaily();
+  if (tab === 'review') Review.load();
+  if (tab === 'risk') Risk.load();
+  if (tab === 'evolution') Evolution.load();
+  if (tab === 'sim') { Simulator.loadSummary(); Simulator.loadCandidates(); Simulator.loadPlanPool(); }
+  if (tab === 'lab') StrategyLab.load();
+  if (tab === 'openclaw') { OpenClaw.loadStatus({ silent: true }); OpenClaw.loadSettings({ silent: true }); AiChat.loadHistory(); }
+});
+
+/* ── Button Click Feedback ────────────────────────────────────── */
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  btn.classList.add('btn-hit');
+  setTimeout(() => btn.classList.remove('btn-hit'), 180);
+});
+
+/* ── Mode Switching ───────────────────────────────────────────── */
+function switchMarketMode(mode) {
+  AppState.setMode(mode);
+  document.querySelectorAll('#marketModeSwitch .t-mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.trim() === marketModeLabel(mode));
+  });
+  if (typeof MarketHub !== 'undefined' && MarketHub.renderLoadingState) {
+    MarketHub.renderLoadingState(mode, '模式切换中，等待新快照...');
+  }
+  MarketHub.loadOverview(false);
+  Streams.initMarketHubStream(true);
+  if (document.querySelector('.tab-content.active[data-tab="macro"]')) MacroDesk.load(true);
+  if (document.querySelector('.tab-content.active[data-tab="flow"]')) CapitalFlowDesk.load(true);
+  StrategyLab.load(true);
+  const codeInput = document.getElementById('code');
+  if (codeInput) {
+    codeInput.placeholder = mode === 'cn'
+      ? '输入 600744 / SH600744 / SZ000001'
+      : `当前 ${marketModeLabel(mode)}，支持 HK00700 / T7203 / KS005930`;
+  }
+}
+
+/* ── Individual Stock Data Load ────────────────────────────────── */
+async function loadData() {
+  const codeInput = document.getElementById('code');
+  const rawCode = codeInput.value.trim();
+  const statusEl = document.getElementById('status');
+  statusEl.textContent = '加载中...';
+  const parsed = normalizeTdxClientInput(rawCode);
+  const code = parsed.accepted ? parsed.normalized : rawCode;
+  if (parsed.accepted && code && code !== rawCode) codeInput.value = code;
+  if (parsed.accepted && parsed.market !== 'cn') {
+    if (AppState.mode() !== parsed.market) switchMarketMode(parsed.market);
+    statusEl.textContent = `已识别为 ${marketModeLabel(parsed.market)} 通达信代码`;
+    MarketHub.loadOverview(true);
+    return;
+  }
+  try {
+    const j = await API.stockData(code);
+    if (!j.ok) { statusEl.textContent = j.error || '加载失败'; return; }
+    AppState.set('latest', j);
+    // Render stock details
+    const q = j.quote, e = j.evaluation;
+    document.getElementById('alertBar').innerHTML = `⚡ 异常波动监控：${escapeHtml(q.code)} ${escapeHtml(q.name)} ｜ 等级 <b>${Number(q.amplitude || 0) >= 12 || Math.abs(q.changePct || 0) >= 7 ? '高' : Number(q.amplitude || 0) >= 8 || Math.abs(q.changePct || 0) >= 4 ? '中' : '正常'}</b>`;
+    const cls = (q.changePct || 0) >= 0 ? 'up' : 'down';
+    document.getElementById('cards').innerHTML = [
+      ['名称/代码', `${escapeHtml(q.name)} (${escapeHtml(q.code)})`], ['最新价', `<span class="${cls}">${fmt(q.price)} (${fmt(q.changePct)}%)</span>`],
+      ['涨跌额', `<span class="${cls}">${fmt(q.changeAmount)}</span>`], ['开/高/低', `${fmt(q.open)} / ${fmt(q.high)} / ${fmt(q.low)}`],
+      ['成交量', cn(q.volume)], ['成交额', cn(q.amount)], ['换手率', `${fmt(q.turnover)}%`], ['振幅', `${fmt(q.amplitude)}%`]
+    ].map(r => `<div class="t-card"><div class="t-heading" style="font-size:12px">${r[0]}</div><div class="t-value mt-1">${r[1]}</div></div>`).join('');
+    Charts.renderKline(j.kline);
+    document.getElementById('eval').innerHTML = `<b>${escapeHtml(e.summary)}</b><br>趋势：${escapeHtml(e.trend)}<br>MA5=${fmt(e.ma5)} ｜ MA10=${fmt(e.ma10)}<br>风险：${(e.risk || []).map(escapeHtml).join('；') || '暂无'}<br>建议：${(e.actions || []).map(escapeHtml).join('；')}`;
+    const lines = j.kline?.klines || [];
+    if (lines.length) {
+      const p = String(lines[lines.length - 1]).split(',');
+      const o = +p[1], c = +p[2], h = +p[3], l = +p[4];
+      document.getElementById('teachBox').innerHTML = `当前：${c >= o ? '阳线' : '阴线'}<br>开${fmt(o)} 收${fmt(c)} 高${fmt(h)} 低${fmt(l)}<br>实体 ${Math.abs((c - o) / o * 100).toFixed(2)}%<br><span class="t-label">口诀：趋势优先，量能确认，破位止损。</span>`;
+    }
+    document.getElementById('fresh').textContent = j.stale ? '缓存' : '实时';
+    statusEl.textContent = j.warning || '已更新';
+    // Render notes + opinion
+    if (j.notes) document.getElementById('notes').innerHTML = j.notes.map(n => `<li><b>${escapeHtml(n.from)}</b>：${nl2br(n.text)}<div class="t-label">${new Date(n.time).toLocaleString()}</div></li>`).join('');
+    syncOpinion();
+    const stronger = (q.changePct || 0) > 0 && e.trend.includes('偏强');
+    const nowText = stronger ? `【${q.code} ${q.name}】趋势偏强。回踩不破可小仓试。` : `【${q.code} ${q.name}】拉锯/转弱。观望为主。`;
+    const np = document.getElementById('nowPick'); if (np) np.textContent = nowText;
+    const no = document.getElementById('nowOnly'); if (no) no.textContent = nowText;
+  } catch (e) { statusEl.textContent = `加载失败：${e.message}`; }
+}
+
+async function syncOpinion() {
+  const j = await API.opinion();
+  if (!j.ok) return;
+  const o = j.opinion;
+  document.getElementById('opinionBox').innerHTML = `<b>${nl2br(o.text)}</b><div class="t-label">${escapeHtml(o.from)} · ${new Date(o.time).toLocaleString()}</div>`;
+}
+
+async function postNote(from) {
+  const text = document.getElementById('msg')?.value.trim();
+  if (!text) return;
+  await API.postNote(text, from);
+  document.getElementById('msg').value = '';
+  const j = await API.notes();
+  if (j.ok && j.notes) document.getElementById('notes').innerHTML = j.notes.map(n => `<li><b>${escapeHtml(n.from)}</b>：${nl2br(n.text)}<div class="t-label">${new Date(n.time).toLocaleString()}</div></li>`).join('');
+}
+
+async function postAssistantComment() {
+  const latest = AppState.get('latest');
+  if (!latest) { Toast.show('请先加载行情', true); return; }
+  await API.postOpinion(`[系统自动] ${latest.evaluation?.summary || '暂无'}`, 'system');
+  syncOpinion();
+  Toast.show('观点已同步');
+}
+
+async function applyTemplateOpinion() {
+  const latest = AppState.get('latest');
+  if (!latest) { Toast.show('请先加载行情', true); return; }
+  const q = latest.quote, e = latest.evaluation;
+  const text = `【${q?.code} ${q?.name}】${e?.summary || ''}\n建议：${(e?.actions || []).join('；')}`;
+  await API.postOpinion(text, 'template');
+  syncOpinion();
+  Toast.show('一键建议已生成');
+}
+
+/* ── AI Chat Module ────────────────────────────────────────────── */
+const AiChat = (() => {
+  const container = () => document.getElementById('aiChatMessages');
+
+  function renderMsg(role, content, time) {
+    const isUser = role === 'user';
+    const avatar = isUser ? '👤' : '🧠';
+    const name = isUser ? '你' : 'AI 核心';
+    const bg = isUser ? '#1e3a5f' : '#1a1a2e';
+    const align = isUser ? 'flex-end' : 'flex-start';
+    const border = isUser ? '#2563eb' : '#4c1d95';
+    const formatted = escapeHtml(content).replace(/\n/g, '<br>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code style="background:#334155;padding:1px 4px;border-radius:3px;font-size:12px">$1</code>');
+    return `<div style="display:flex;flex-direction:column;align-items:${align};max-width:85%${isUser ? ';align-self:flex-end' : ''}">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+        <span style="font-size:14px">${avatar}</span>
+        <span style="font-size:11px;color:#64748b">${name}</span>
+        ${time ? `<span style="font-size:10px;color:#475569">${time}</span>` : ''}
+      </div>
+      <div style="background:${bg};border:1px solid ${border};border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.7;color:#e2e8f0;word-break:break-word">${formatted}</div>
+    </div>`;
+  }
+
+  function scrollDown() {
+    const c = container();
+    if (c) setTimeout(() => c.scrollTop = c.scrollHeight, 50);
+  }
+
+  async function loadHistory() {
+    try {
+      const res = await fetch('/api/ai/chat/history');
+      const data = await res.json();
+      if (data.ok && data.history?.length > 0) {
+        const c = container();
+        c.innerHTML = data.history.map(m => renderMsg(m.role, m.content, '')).join('');
+        scrollDown();
+      }
+    } catch {}
+  }
+
+  return { loadHistory };
+})();
+
+/* ── Init ──────────────────────────────────────────────────────── */
+(async function bootstrap() {
+  Charts.init();
+  MarketHub.loadOverview(false);
+  Streams.init();
+  loadData();
+})();
+</script>
+</body>
+</html>

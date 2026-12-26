@@ -1,0 +1,26 @@
+{
+  "tasks": {
+    "market-monitor": {
+      "handler": "market_overview_refresh",
+      "skill": "market-open-monitor",
+      "legacy_skills": ["market-close-snapshot-builder"],
+      "description": "Refresh APAC market overview and health."
+    },
+    "headline-scan": {
+      "handler": "headline_scan",
+      "skill": "corporate-actions-monitor",
+      "description": "Scan headlines and filings."
+    },
+    "close-report": {
+      "handler": "close_package",
+      "skill": "apac-close-analyst",
+      "auxiliary_skills": ["report-qc-editor"],
+      "description": "Compose close report and quality checks."
+    },
+    "idea-review": {
+      "handler": "idea_review",
+      "skill": "equity-idea-reviewer",
+      "description": "Review an equity or index idea."
+    }
+  }
+}

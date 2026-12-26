@@ -1,0 +1,42 @@
+{
+  "name": "haiyu-apac",
+  "version": "6.4.0",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node scripts/preview-fusion.js 3188",
+    "fusion:demo": "node scripts/preview-fusion.js 3188",
+    "fusion:live": "node scripts/preview-fusion.js 3189 --astra",
+    "fusion:auto": "node scripts/preview-fusion.js 3189 --astra --autopilot",
+    "fusion:build": "node scripts/build-fusion.js",
+    "test": "node --test --test-concurrency=4",
+    "profit:history": "node scripts/profit-history.js",
+    "profit:cadence": "node scripts/profit-cadence.js",
+    "profit:layers": "node scripts/profit-layers.js",
+    "profit:cross": "node scripts/profit-cross.js",
+    "profit:edge": "node scripts/net-edge.js",
+    "benchmark:bridge": "node scripts/benchmark-bridge.js",
+    "benchmark:market-data": "node scripts/benchmark-market-data.js",
+    "benchmark:decision": "node scripts/benchmark-decision.js",
+    "start:workbench": "node server.js",
+    "paper:demo": "node scripts/preview-autopilot.js 3191",
+    "samples": "node scripts/community-samples.js && node scripts/build-reports.js && node scripts/build-fusion.js",
+    "check:public": "node scripts/check-community.js"
+  },
+  "keywords": [],
+  "author": "Haiyu APAC contributors",
+  "license": "ISC",
+  "description": "Local APAC research, reproducible strategy comparisons and paper trading",
+  "dependencies": {
+    "better-sqlite3": "^12.8.0",
+    "express": "^5.2.1",
+    "echarts": "5.5.0",
+    "iconv-lite": "^0.6.3"
+  },
+  "engines": {
+    "node": ">=22.14"
+  },
+  "devDependencies": {
+    "playwright-core": "1.57.0"
+  }
+}

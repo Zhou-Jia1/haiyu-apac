@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>研究知识库 · 海隅亚太交易台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/decision.css">
+  <link rel="stylesheet" href="/css/workspaces.css">
+  <script src="/js/local-session.js"></script>
+  <script defer src="/js/decision/shell.js"></script>
+</head>
+<body data-hy-zone="spark" class="ws">
+<main class="ws-desk ws-archive">
+  <nav id="nav" aria-label="研究导航">
+    <a class="ws-home" href="/" aria-label="返回账户总览">总览</a>
+    <div class="ws-links">
+      <a href="/workbench.html#openclaw">AI 研究</a>
+      <a href="/workbench.html#watch">自选与证据</a>
+      <a href="/team-discuss.html" data-feature="team" hidden>讨论历史</a>
+      <a href="/knowledge-base.html" aria-current="page">知识库</a>
+    </div>
+  </nav>
+  <header class="page-heading">
+    <div class="ws-headline"><h1>研究知识库</h1><span class="data-status" id="access">核对权限中</span></div>
+    <p>搜索本地条目、影响评分和历史思考记录。</p>
+    <div class="heading-actions">
+      <button class="button secondary" id="reload">刷新</button>
+      <button class="button secondary" data-kb-write="cleanup" disabled>清理过期</button>
+      <button class="button primary" data-kb-write="ingest-now" disabled>立即入库</button>
+    </div>
+  </header>
+  <div id="feedback" class="alert info" role="status" hidden></div>
+  <section class="result-metrics" id="statsGrid" aria-label="知识库概况"></section>
+  <div class="ws-reader">
+    <section class="panel">
+      <header class="panel-header"><h2>研究分类</h2><button id="clearFilter" class="text-button">查看全部</button></header>
+      <div class="ws-modules" id="moduleGrid"></div>
+    </section>
+    <section class="panel">
+      <nav class="ws-links ws-kb-tabs" aria-label="知识视图">
+        <button data-tab="articles" aria-pressed="true">知识条目</button>
+        <button data-tab="thinking" aria-pressed="false">思考记录</button>
+        <button data-tab="highimpact" aria-pressed="false">高影响</button>
+      </nav>
+      <form id="searchForm" class="management-filters">
+        <label class="filter-search">关键词<input type="search" id="searchInput" placeholder="查找研究内容"></label>
+        <label>模块<select id="moduleFilter"><option value="">全部模块</option></select></label>
+        <label>影响评分<select id="scoreFilter">
+          <option value="0">全部评分</option><option value="8">8 分及以上</option><option value="5">5 分及以上</option>
+        </select></label>
+        <button class="button secondary" type="submit">搜索</button>
+      </form>
+      <div id="tabContent" aria-live="polite" aria-label="研究记录"><p class="empty">读取本地记录…</p></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = value => window.DecisionShell.esc(value);
+let currentTab = "articles", revision = 0, canWrite = false, pending = false;
+let definitions = {};
+
+async function capabilities() {
+  try {
+    const health = await window.DecisionShell.read("/api/health");
+    window.DecisionShell.setHealth(health);
+    for (const link of document.querySelectorAll("[data-feature]"))
+      link.hidden = !health.features?.includes(link.dataset.feature);
+    return health;
+  } catch {
+    return null;
+  }
+}
+
+async function request(url, method = "GET") {
+  const response = await fetch(url, {method,cache:"no-store",mode:"same-origin",redirect:"error",signal:AbortSignal.timeout(20000)});
+  const data = await response.json();
+  if (!response.ok || data.ok !== true) throw Error(data.error?.message || data.error || "无法读取本机记录");
+  return data;
+}
+function timeAgo(value) {
+  if (value == null || !Number.isFinite(new Date(value).getTime())) return "时间未知";
+  return new Date(value).toLocaleString("zh-CN",{hour12:false,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
+}
+function feedback(text, error = false) {
+  $("feedback").className = error?"alert error":"alert info";
+  $("feedback").textContent = text;
+  $("feedback").hidden = !text;
+}
+function controls() {
+  $("reload").disabled = pending;
+  for (const button of document.querySelectorAll("[data-kb-write]")) button.disabled = pending || !canWrite;
+}
+async function loadAll() {
+  const [health, overview, modules] = await Promise.all([
+    capabilities(), request("/api/kb/overview").catch(()=>null), request("/api/kb/modules").catch(()=>null),
+  ]);
+  canWrite = !!health?.features?.includes("knowledge") && health.fusionPolicy?.readOnly!==true;
+  $("access").textContent = canWrite?"本机记录":"只读";
+  const levels = Object.fromEntries((overview?.byLevel || []).map(x=>[x.impact_level,x.c]));
+  $("statsGrid").innerHTML = overview ? [
+    ["知识总量",overview.total],["高影响",levels.high??0],["中影响",levels.medium??0],["近一天思考",overview.recentThinking??0],
+  ].map(([label,value])=>`<div><label>${label}</label><strong>${esc(value)}</strong></div>`).join("") : "知识概况读取失败";
+  definitions = modules?.definitions || {};
+  const items = modules?.modules || [];
+  const current = $("moduleFilter").value;
+  const names = new Set([...Object.keys(definitions),...items.map(m=>m.module)]);
+  $("moduleFilter").innerHTML = '<option value="">全部模块</option>'+Array.from(names,key=>
+    `<option value="${esc(key)}"${key===current?" selected":""}>${esc(definitions[key]?.label || key)}</option>`).join("");
+  const maximum = Math.max(1,...items.map(m=>m.total));
+  $("moduleGrid").innerHTML = items.map(m=>`
+    <button data-module="${esc(m.module)}" aria-pressed="false" class="discuss-item">
+      <strong>${esc(definitions[m.module]?.label||m.module)}</strong>
+      <span class="ws-meta">${esc(m.total)} 条 · 均分 ${esc(m.avg_score??"—")}</span>
+      <progress aria-label="此分类条目数" value="${Number(m.total)}" max="${maximum}"></progress>
+    </button>`).join("") || `<p class="empty">${modules?"暂无分类记录":"分类读取失败，请刷新重试"}</p>`;
+  await switchTab(currentTab);
+}
+
+function renderArticles(items) {
+  return items.map(a=>{
+    let tags;
+    try {tags = JSON.parse(a.tags);} catch {}
+    const score = Number.isFinite(a.impact_score) ? Math.round(a.impact_score) : "—";
+    const name = definitions[a.module]?.label || a.module;
+    return `<article class="article">
+      <div class="ws-score${a.impact_score>=8?" amber-text":""}"><strong>${score}</strong><small>影响分</small></div>
+      <div><h3>${esc(a.title)}</h3>
+        <div class="ws-meta"><span class="badge">${esc(name)}</span>${esc(a.source)}<time>${timeAgo(a.created_at)}</time>
+          ${Array.isArray(tags)?tags.slice(0,3).map(t=>`<span class="badge">${esc(t)}</span>`).join(""):""}
+        </div>
+        ${a.content?`<details><summary>阅读原文</summary><p class="msg-content">${esc(a.content)}</p></details>`:""}
+      </div>
+    </article>`;
+  }).join("") || '<p class="empty">没有匹配的知识条目，可以调整关键词或评分。</p>';
+}
+function renderThinking(items) {
+  return items.map(t=>`<article class="note-item">
+    <header class="ws-meta"><span class="badge blue">${esc(t.thinking_type)}</span>${esc(t.agent_id || "系统")} · ${esc(t.session_type)}<time>${timeAgo(t.created_at)}</time></header>
+    <p>${esc(t.content)}</p>${t.formula?`<pre>${esc(t.formula)}</pre>`:""}
+    ${t.result?`<p class="amber-text">${esc(t.result)}</p>`:""}
+  </article>`).join("") || '<p class="empty">暂无思考记录。</p>';
+}
+
+async function switchTab(tab) {
+  const version = ++revision;
+  currentTab = tab;
+  for (const button of document.querySelectorAll("[data-tab]"))
+    button.setAttribute("aria-pressed",String(button.dataset.tab===tab));
+  for (const button of document.querySelectorAll("[data-module]"))
+    button.setAttribute("aria-pressed",String(tab==="articles" && button.dataset.module===$("moduleFilter").value));
+  $("searchForm").hidden = tab!=="articles";
+  $("tabContent").innerHTML = '<p class="empty">读取本机记录…</p>';
+  const params = new URLSearchParams({q:$("searchInput").value.trim(),module:$("moduleFilter").value,minScore:$("scoreFilter").value,limit:30});
+  const url = tab==="articles"?"/api/kb/search?"+params:tab==="thinking"?"/api/kb/thinking?limit=30":"/api/kb/high-impact?limit=20";
+  try {
+    const data = await request(url);
+    if (version===revision)
+      $("tabContent").innerHTML = tab==="thinking"?renderThinking(data.recent):renderArticles(data.articles);
+  } catch {
+    if (version===revision) $("tabContent").innerHTML = '<p class="empty" role="alert">本机记录读取失败，请刷新重试。</p>';
+  }
+}
+async function refresh(action) {
+  if (pending) return;
+  const ingest = action==="ingest-now";
+  if (action && (!canWrite || !window.confirm(ingest ?
+    "将本机缓存加入知识库，同时删除过期的非高影响条目。继续吗？" :
+    "将删除过期的非高影响条目，无法在此页撤销。继续吗？"))) return;
+  pending = true;
+  controls();
+  feedback("");
+  try {
+    if (action) {
+      const data = await request(ingest?"/api/kb/ingest-now":"/api/kb/cleanup","POST");
+      feedback(ingest ? `已新增 ${data.added??0} 条，重复 ${data.duplicates??0} 条。` : `已清理 ${data.deleted??0} 条过期记录。`);
+    }
+    await loadAll();
+  } catch (e) {
+    feedback("操作未能确认，请先刷新核对。"+e.message,true);
+  } finally {
+    pending = false;
+    controls();
+  }
+}
+document.addEventListener("DOMContentLoaded",()=>{
+  $("reload").addEventListener("click",()=>refresh());
+  for (const button of document.querySelectorAll("[data-kb-write]"))
+    button.addEventListener("click",()=>refresh(button.dataset.kbWrite));
+  for (const button of document.querySelectorAll("[data-tab]"))
+    button.addEventListener("click",()=>switchTab(button.dataset.tab));
+  $("searchForm").addEventListener("submit",e=>{e.preventDefault();switchTab("articles");});
+  $("searchForm").addEventListener("change",e=>{if (e.target.matches("select")) switchTab("articles");});
+  $("moduleGrid").addEventListener("click",e=>{
+    const selected = e.target.closest("[data-module]");
+    if (selected) {
+      $("moduleFilter").value = selected.dataset.module;
+      switchTab("articles");
+    }
+  });
+  $("clearFilter").addEventListener("click",()=>{
+    $("searchForm").reset();
+    $("moduleFilter").value = "";
+    switchTab("articles");
+  });
+  refresh();
+});
+</script>
+</body>
+</html>

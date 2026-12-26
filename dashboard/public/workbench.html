@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>市场行情 · 海隅亚太交易台</title>
+    <link rel="icon" href="data:," />
+    <meta
+      name="description"
+      content="本地优先的亚太研究、回测、风险预检与模拟决策工作台"
+    />
+    <link rel="stylesheet" href="/css/decision.css" />
+    <link rel="stylesheet" href="/css/market-data-center.css" />
+    <link rel="stylesheet" href="/css/instrument-desk.css" />
+    <link rel="stylesheet" href="/css/shadow-desk.css" />
+    <link rel="stylesheet" href="/css/mandate-desk.css" />
+    <link rel="stylesheet" href="/css/workspaces.css" />
+    <script defer src="/vendor/echarts.min.js"></script>
+    <script defer src="/js/research-result.js"></script>
+    <script defer src="/js/instrument-desk.js"></script>
+    <script defer src="/js/market-data-center.js"></script>
+    <script defer src="/js/shadow-desk.js"></script>
+    <script defer src="/js/mandate-desk.js"></script>
+    <script defer src="/js/decision/shell.js"></script>
+    <script defer src="/js/decision/reads.js"></script>
+    <script defer src="/js/workbench.js"></script>
+  </head>
+  <body data-hy-zone="markets" class="ws">
+    <main class="ws-desk" data-view="market">
+      <nav id="nav" aria-label="主导航">
+        <a class="ws-home" href="/" aria-label="返回账户总览">总览</a>
+        <div class="ws-links" id="deskLinks" role="group" aria-label="工作区入口">
+          <button class="nav-item active" data-tab="market" data-groups="markets" aria-keyshortcuts="1">盘面</button>
+          <button class="nav-item" data-tab="macro" data-groups="markets">指数</button>
+          <button class="nav-item" data-tab="flow" data-groups="markets">板块</button>
+          <span id="marketViews" data-groups="markets" hidden><a id="marketDataLink" href="#market-data" data-feature="market-data-center" hidden>数据中心</a></span>
+          <button class="nav-item" data-tab="watch" data-groups="markets">自选<span id="watchCount" class="nav-count">—</span></button>
+          <button class="nav-item" data-tab="now" data-groups="markets spark">信号</button>
+          <button class="nav-item" data-tab="daily" data-groups="spark layers shield history">每日队列<span id="queueCount" class="nav-count">—</span></button>
+          <button class="nav-item" data-tab="sim" data-groups="layers shield history" aria-keyshortcuts="2">决策计划</button>
+          <a data-groups="layers" href="#shadow" id="shadowLink" data-feature="shadow-desk-v1" hidden>影子盘</a>
+          <a data-groups="layers" href="#mandates" id="mandatesLink" data-feature="goal-mandate-v1" hidden>目标账户</a>
+          <a data-groups="layers" href="/autopilot.html" data-feature="autonomous-paper-v1" hidden>自动托管</a>
+          <button class="nav-item" data-tab="risk" data-groups="layers shield history">风险边界</button>
+          <button class="nav-item" data-tab="review" data-groups="shield history lab">成交复盘</button>
+          <button class="nav-item" data-tab="lab" data-groups="lab" aria-keyshortcuts="3">回测</button>
+          <button class="nav-item" data-tab="evolution" data-groups="lab">改进日志</button>
+          <button class="nav-item" data-tab="openclaw" data-groups="spark lab">AI 研究</button>
+          <a data-groups="spark" href="/team-discuss.html" data-feature="team" hidden>讨论历史</a>
+          <a data-groups="spark" href="/knowledge-base.html" data-feature="knowledge" hidden>知识库</a>
+          <a data-groups="spark" href="/advanced-research.html" target="_blank" rel="noopener" data-feature="legacy-research" hidden>高级研究 ↗</a>
+        </div>
+        <button id="allTools" class="text-button" aria-controls="deskLinks" aria-expanded="false">全部工具</button>
+      </nav>
+      <div class="page-heading">
+        <div class="ws-headline">
+          <h1 id="heading">市场行情</h1>
+          <span id="dataStatus" class="data-status">连接本机</span>
+        </div>
+        <p id="pageSubtitle">读取本地市场记录。</p>
+        <div class="heading-actions">
+          <a class="button secondary" href="/api/workbench/export">导出研究记录</a>
+          <button class="button primary" data-action="create-plan">＋ 新建决策计划</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="mode-switch" id="modeSwitch" role="group" aria-label="切换市场">
+          <button data-mode="fusion">亚太全景</button>
+          <button data-mode="cn" class="active">沪深 A 股</button>
+          <button data-mode="hk">港股</button>
+          <button data-mode="jp">日股</button>
+          <button data-mode="kr">韩股</button>
+        </div>
+        <div class="toolbar-meta">
+          <span id="updatedAt">尚未更新</span>
+          <button type="button" class="text-button" data-action="refresh" aria-label="刷新工作台">刷新</button>
+          <button type="button" class="button secondary small" data-action="online" hidden>联网获取行情</button>
+        </div>
+      </div>
+      <div id="pageError" class="alert error" role="alert" hidden></div>
+      <section id="accountStrip" class="account-strip" aria-label="手动模拟账户"></section>
+      <div id="marketDataContent" aria-live="polite" hidden></div>
+      <div id="shadowContent" hidden></div>
+      <div id="mandatesContent" aria-label="目标模拟账户" hidden></div>
+      <div id="pageContent" aria-live="polite">
+        <div class="loading-state">正在读取本机记录…</div>
+      </div>
+      <div class="market-strip" id="marketStrip" aria-label="各市场本地时间，按工作日估算时段"></div>
+      <footer class="content-footer">
+        <span id="clock"></span>
+        <button class="text-button" data-action="system">数据与系统状态 ↗</button>
+        <span id="footerStatus">本机工作区</span>
+      </footer>
+    </main>
+    <dialog id="planDialog" aria-labelledby="draftTitle">
+      <form id="planForm">
+        <div class="dialog-heading">
+          <div>
+            <h2 id="draftTitle">新建决策计划</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-btn"
+            data-action="close-dialog"
+            aria-label="关闭"
+          >
+            ×
+          </button>
+        </div>
+        <p class="muted">
+          草稿不会产生订单。风险预检通过后，还需要预览并人工确认。
+        </p>
+        <p class="form-help" id="draftResearchSource" hidden></p>
+        <div class="form-grid">
+          <label
+            >市场<select name="mode">
+              <option value="cn">沪深 A 股 / CNY</option>
+              <option value="hk">香港 / HKD</option>
+              <option value="jp">日本 / JPY</option>
+              <option value="kr">韩国 / KRW</option>
+            </select></label
+          ><label
+            >证券代码<input
+              name="symbol"
+              value="600000"
+              required
+              maxlength="32"
+              placeholder="如 600000 / 00700 / 7203.T" /></label
+          ><label
+            >目标股数<input
+              name="shares"
+              type="number"
+              min="1"
+              step="1"
+              value="100"
+              required /></label
+          ><label
+            >失效价 / 止损参考<input
+              name="stopPrice"
+              type="number"
+              min="0"
+              step="any"
+              placeholder="可选" /></label
+          ><label class="wide"
+            >核心论点<textarea
+              name="thesis"
+              rows="4"
+              maxlength="4000"
+              required
+              placeholder="我观察到了什么？什么事实变化会使这一判断失效？"
+            ></textarea></label
+          ><label class="wide"
+            >计划有效期<select name="validDays">
+              <option value="1">1 天</option>
+              <option value="7" selected>7 天</option>
+              <option value="30">30 天</option>
+            </select></label
+          >
+        </div>
+        <div class="dialog-footer">
+          <button
+            type="button"
+            class="button secondary"
+            data-action="close-dialog"
+          >
+            取消</button
+          ><button class="button primary" type="submit">保存草稿</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="managementDialog" class="management-dialog" aria-labelledby="managementTitle">
+      <form id="managementForm">
+        <div class="dialog-heading">
+          <h2 id="managementTitle">研究管理</h2>
+          <button type="button" class="icon-btn" data-action="management-close" aria-label="关闭管理对话框">×</button>
+        </div>
+        <div id="managementError" class="alert error section-gap" role="alert" hidden></div>
+        <div id="managementBody" class="section-gap"></div>
+        <div class="dialog-footer">
+          <button type="button" class="button secondary" data-action="management-close">取消</button>
+          <button type="submit" id="managementSave" class="button primary">保存</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toasts" class="toasts" role="status"></div>
+  </body>
+</html>

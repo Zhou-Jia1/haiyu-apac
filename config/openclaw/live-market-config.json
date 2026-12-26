@@ -1,0 +1,232 @@
+{
+  "default_market_snapshot": [
+    {
+      "symbol": "N225",
+      "display_name": "Nikkei 225",
+      "market": "JP",
+      "currency": "JPY"
+    },
+    {
+      "symbol": "HSI",
+      "display_name": "Hang Seng Index",
+      "market": "HK",
+      "currency": "HKD"
+    },
+    {
+      "symbol": "SHCOMP",
+      "display_name": "Shanghai Composite",
+      "market": "CN",
+      "currency": "CNY"
+    },
+    {
+      "symbol": "STI",
+      "display_name": "Straits Times Index",
+      "market": "SG",
+      "currency": "SGD"
+    },
+    {
+      "symbol": "XJO",
+      "display_name": "S&P/ASX 200",
+      "market": "AU",
+      "currency": "AUD"
+    }
+  ],
+  "default_news_feeds": [
+    {
+      "name": "HKEX News Releases",
+      "kind": "news",
+      "url": "https://www.hkex.com.hk/Services/RSS-Feeds/news-releases?sc_lang=en",
+      "region": "apac"
+    }
+  ],
+  "browser_news": {
+    "enabled": true,
+    "queries": [
+      "APAC stock market",
+      "Hong Kong stock market",
+      "Nikkei 225"
+    ]
+  },
+  "default_filings_feeds": [
+    {
+      "name": "HKEX Regulatory Announcements",
+      "kind": "filings",
+      "url": "https://www.hkex.com.hk/Services/RSS-Feeds/regulatory-announcements?sc_lang=en",
+      "region": "apac",
+      "exchange": "HKEX"
+    }
+  ],
+  "live_symbol_map": {
+    "N225": {
+      "yahoo": "^N225",
+      "quote_providers": ["yahoo", "finnhub", "alpha_vantage"]
+    },
+    "HSI": {
+      "yahoo": "^HSI",
+      "quote_providers": ["yahoo", "finnhub", "alpha_vantage"]
+    },
+    "SHCOMP": {
+      "tushare": "000001.SH",
+      "yahoo": "000001.SS",
+      "quote_providers": ["tushare", "yahoo", "finnhub", "alpha_vantage"]
+    },
+    "STI": {
+      "yahoo": "^STI",
+      "quote_providers": ["yahoo", "finnhub", "alpha_vantage"]
+    },
+    "XJO": {
+      "yahoo": "^AXJO",
+      "quote_providers": ["yahoo", "finnhub", "alpha_vantage"]
+    }
+  },
+  "proxy_sector_boards": {
+    "HK": {
+      "market_name": "Hong Kong",
+      "groups": [
+        {
+          "name": "Internet",
+          "members": [
+            {"label": "Tencent", "symbol": "0700.HK"},
+            {"label": "Alibaba", "symbol": "9988.HK"},
+            {"label": "Meituan", "symbol": "3690.HK"}
+          ]
+        },
+        {
+          "name": "Financials",
+          "members": [
+            {"label": "HSBC", "symbol": "0005.HK"},
+            {"label": "AIA", "symbol": "1299.HK"},
+            {"label": "CCB", "symbol": "0939.HK"}
+          ]
+        },
+        {
+          "name": "EV",
+          "members": [
+            {"label": "BYD", "symbol": "1211.HK"},
+            {"label": "Li Auto", "symbol": "2015.HK"},
+            {"label": "XPeng", "symbol": "9868.HK"}
+          ]
+        },
+        {
+          "name": "Energy & Shipping",
+          "members": [
+            {"label": "CNOOC", "symbol": "0883.HK"},
+            {"label": "Sinopec", "symbol": "0386.HK"},
+            {"label": "COSCO Shipping", "symbol": "1919.HK"}
+          ]
+        }
+      ]
+    },
+    "JP": {
+      "market_name": "Japan",
+      "groups": [
+        {
+          "name": "Semiconductors",
+          "members": [
+            {"label": "Tokyo Electron", "symbol": "8035.T"},
+            {"label": "SoftBank", "symbol": "9984.T"},
+            {"label": "Advantest", "symbol": "6857.T"}
+          ]
+        },
+        {
+          "name": "Autos",
+          "members": [
+            {"label": "Toyota", "symbol": "7203.T"},
+            {"label": "Honda", "symbol": "7267.T"},
+            {"label": "Nissan", "symbol": "7201.T"}
+          ]
+        },
+        {
+          "name": "Banks",
+          "members": [
+            {"label": "MUFG", "symbol": "8306.T"},
+            {"label": "SMFG", "symbol": "8316.T"},
+            {"label": "Mizuho", "symbol": "8411.T"}
+          ]
+        },
+        {
+          "name": "Trading Houses",
+          "members": [
+            {"label": "Mitsui", "symbol": "8031.T"},
+            {"label": "Mitsubishi Corp", "symbol": "8058.T"},
+            {"label": "Itochu", "symbol": "8001.T"}
+          ]
+        }
+      ]
+    },
+    "SG": {
+      "market_name": "Singapore",
+      "groups": [
+        {
+          "name": "Banks",
+          "members": [
+            {"label": "DBS", "symbol": "D05.SI"},
+            {"label": "OCBC", "symbol": "O39.SI"},
+            {"label": "UOB", "symbol": "U11.SI"}
+          ]
+        },
+        {
+          "name": "REITs",
+          "members": [
+            {"label": "CapLand IntCom", "symbol": "C38U.SI"},
+            {"label": "Ascendas REIT", "symbol": "A17U.SI"},
+            {"label": "Mapletree Logistics", "symbol": "M44U.SI"}
+          ]
+        },
+        {
+          "name": "Transport",
+          "members": [
+            {"label": "SIA", "symbol": "C6L.SI"},
+            {"label": "ComfortDelGro", "symbol": "C52.SI"},
+            {"label": "SATS", "symbol": "S58.SI"}
+          ]
+        },
+        {
+          "name": "Industrials",
+          "members": [
+            {"label": "Keppel", "symbol": "BN4.SI"},
+            {"label": "ST Engineering", "symbol": "S63.SI"},
+            {"label": "Seatrium", "symbol": "5E2.SI"}
+          ]
+        }
+      ]
+    },
+    "AU": {
+      "market_name": "Australia",
+      "groups": [
+        {
+          "name": "Materials",
+          "members": [
+            {"label": "BHP", "symbol": "BHP.AX"},
+            {"label": "Rio Tinto", "symbol": "RIO.AX"},
+            {"label": "Fortescue", "symbol": "FMG.AX"}
+          ]
+        },
+        {
+          "name": "Banks",
+          "members": [
+            {"label": "CBA", "symbol": "CBA.AX"},
+            {"label": "Westpac", "symbol": "WBC.AX"},
+            {"label": "ANZ", "symbol": "ANZ.AX"}
+          ]
+        },
+        {
+          "name": "Energy",
+          "members": [
+            {"label": "Woodside", "symbol": "WDS.AX"},
+            {"label": "Santos", "symbol": "STO.AX"},
+            {"label": "Origin Energy", "symbol": "ORG.AX"}
+          ]
+        },
+        {
+          "name": "Healthcare",
+          "members": [
+            {"label": "CSL", "symbol": "CSL.AX"},
+            {"label": "ResMed", "symbol": "RMD.AX"},
+            {"label": "Sonic Healthcare", "symbol": "SHL.AX"}
+          ]
+        }
+      ]
+    }
+  }
+}

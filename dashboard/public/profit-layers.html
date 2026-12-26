@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>五层收益验证 · 港股模拟研究</title>
+  <style>
+:root {--ink:#132842;--muted:#476177;--wash:#edf4f7;--up:#00685f;--down:#a23943;
+  --line:1px solid #ccdbe3;--num:Consolas,"Cascadia Mono",monospace;--pad:clamp(14px,4vw,46px)}
+* {box-sizing:border-box}
+body {margin:0;color:var(--ink);background:var(--wash);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main {max-width:1120px;margin:auto;background:white}
+header,section,footer,.empty {padding:24px var(--pad)}
+header {background:var(--ink);color:white}
+.mast,h2,h3,h4,.result {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 10px}
+h1,h2,h3,h4,p {margin:0}
+h1,h2,h3,h4 {font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}
+h1 {font-size:clamp(26px,4vw,38px);line-height:1.3;margin:14px 0}
+h2 {font-size:23px}
+h3 {font-size:18px}
+h4 {margin:18px 0 8px;font-size:16px}
+p {margin:5px 0}
+.mast,p,summary {font-size:14px}
+section p,footer p,small {color:var(--muted)}
+small {font:400 13px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+section+section,footer {border-top:6px solid var(--wash)}
+summary {cursor:pointer;padding:11px 0}
+summary:focus-visible,.ledger:focus-visible {outline:2px solid var(--up);outline-offset:2px}
+header summary {padding-bottom:0;text-decoration:underline;text-underline-offset:4px}
+header summary:focus-visible {outline-color:white}
+header details[open] summary {padding-bottom:6px}
+.overview,.pool {margin-top:20px}
+.pairs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:12px 0}
+.main {padding:14px 16px;background:var(--wash);border-top:3px solid var(--ink)}
+.main h3 {font-size:17px}
+.main p {font-size:13px}
+.result {align-items:center;margin:14px 0 8px;font-size:13px}
+.result small,.line small {display:block}
+strong {font:700 29px/1.2 var(--num)}
+.score {font-weight:600;line-height:1.75}
+.result .score {text-align:right}
+.bar {display:flex;height:6px;margin-bottom:9px}
+.bar i:first-child {background:var(--up)}
+.bar i:nth-child(2) {background:var(--muted)}
+.bar i:last-child {background:var(--down)}
+.gain {color:var(--up)}
+.loss,.warning {color:var(--down)}
+.warning {display:block;margin-top:4px;font-size:14px}
+table {width:100%;border-collapse:collapse;table-layout:fixed;text-align:right}
+td,th {border-bottom:var(--line);padding:6px 3px}
+th {font-size:14px;font-weight:500}
+th:first-child {text-align:left;width:38%}
+td,.line b {font:600 15px/1.5 var(--num)}
+tbody tr:last-child>* {border-bottom:0}
+.source summary {color:var(--up)}
+.source[open] {padding-bottom:12px}
+.source p {font-size:13px}
+.step,.window {border-top:var(--line)}
+.step summary,.window summary {list-style:none}
+.step summary::-webkit-details-marker,.window summary::-webkit-details-marker {display:none}
+.step .metrics {max-width:640px;margin:8px auto 16px}
+section summary:hover,section [open]>summary,thead,.ledger tr:hover>* {background:var(--wash)}
+.line {display:grid;align-items:center;gap:8px;grid-template-columns:2.6fr repeat(5,1fr) auto;text-align:right}
+.step .line {grid-template-columns:1fr 1fr 1fr 1.2fr auto;text-align:left}
+.dates {text-align:left;font-weight:600}
+.toggle {color:var(--up);text-align:right}
+.toggle:after {content:" ＋"}
+[open]>summary .toggle:after {content:" －"}
+.ledger {overflow:auto;margin:8px 0 20px}
+.ledger table {min-width:900px;border-collapse:separate;border-spacing:0}
+.ledger th:first-child {width:14%;position:sticky;left:0;background:white;border-right:var(--line)}
+.ledger thead th:first-child {background:var(--wash)}
+.ledger td {font:14px/1.55 var(--num)}
+.ledger th,.ledger td {padding:6px}
+.idle {border-left:3px solid var(--muted);margin:0 0 18px;padding-left:12px;font-size:14px}
+.hint {display:none}
+@media screen and (max-width:990px) {
+  .hint {display:block;color:var(--up);font-size:13px}
+}
+@media screen and (max-width:840px) {
+  .pairs {grid-template-columns:100%;gap:14px}
+  .line,.step .line {grid-template-columns:repeat(3,minmax(0,1fr));text-align:left}
+  .dates {grid-column:1/-1}
+  .step .score,.step .warning {grid-column:span 2}
+  .step .score small {display:inline;margin-left:8px}
+}
+@media screen and (max-width:520px) {
+  header,section,footer {padding-block:18px}
+  h2 {font-size:20px}
+  h3 {font-size:17px}
+  .mast,.main p,th,td {font-size:13px}
+  .main {padding:12px 9px}
+  strong {font-size:24px}
+  .line {gap:6px}
+  .line small {font-size:12px}
+  .step .score small {display:block;margin-left:0}
+  .ledger table {min-width:808px}
+  .ledger th,.ledger td {font-size:13px;padding:5px 3px}
+}
+@media print {
+  @page {margin:12mm}
+  body,header,.main {background:white;color:black}
+  main {max-width:none}
+  header,section,footer {padding:6pt 0}
+  body,p,.mast,small,summary,.line b,.main p,.ledger th,.ledger td,th,td {font-size:8pt}
+  h1 {font-size:18pt}
+  h2,h3,h4 {font-size:12pt;break-after:avoid}
+  .main {padding:4pt}
+  .bar,.toggle {display:none}
+  .ledger {overflow:visible}
+  .ledger table {min-width:0}
+  .ledger th:first-child {position:static}
+  .ledger th,.ledger td {padding:2pt;font-size:7pt}
+  details::details-content {content-visibility:visible;display:block}
+  summary {list-style:none;break-after:avoid;padding:4pt 0}
+  .window,.step,.overview {break-inside:avoid}
+}
+@media screen {
+  :root {--ink:#edf2ff;--muted:#aebbd5;--paper:#171e2f;--wash:#1e263b;--up:#ff8883;--down:#60d4b0;
+    --sky:#0f1422;--brass:#efc088;--blue:#9bb5ff;--edge:#2b354d;--night:#1b2439;color-scheme:dark}
+  :root:has(.report-theme[open]) {--ink:#162746;--muted:#586b8a;--paper:#fff;--wash:#f2f5fc;--up:#c53040;--down:#06735f;
+    --sky:#edf1f8;--brass:#94501e;--blue:#3456af;--edge:#d9e1ef;--night:#e8efff;color-scheme:light}
+  body {--white:var(--paper);--sea:var(--up);--rust:var(--down);--rule:1px solid var(--edge);
+    --line:var(--rule);--soft:var(--muted);--mono:"Cascadia Mono",Consolas,monospace;--num:var(--mono);
+    background:var(--sky);font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}
+  body.report-cross {--line:var(--edge)}
+  .report-mast {border-bottom:var(--rule);background:var(--paper)}
+  .report-mast>div,.report-mast strong {display:flex;align-items:center;gap:10px}
+  .report-mast>div {justify-content:space-between;max-width:1224px;margin:auto;padding:0 clamp(14px,3vw,32px);height:58px}
+  .report-mast strong {font-size:18px;color:var(--ink)}
+  .report-mast svg {color:var(--brass)}
+  .report-mast strong span {font-size:12px;font-weight:500;color:var(--muted);border-left:var(--rule);padding-left:10px}
+  details.report-theme {padding:0;margin:0;border:0}
+  details.report-theme summary {color:var(--blue);font-size:13px;line-height:1.45;cursor:pointer;border:var(--rule);
+    border-radius:7px;display:block;list-style:none;padding:6px 10px;background:var(--wash)}
+  details.report-theme summary::-webkit-details-marker,.report-theme:not([open]) span+span,.report-theme[open] span:first-child {display:none}
+  body:not(.report-cross)>main {background:var(--paper);border:var(--rule);border-radius:12px;margin:22px auto 32px}
+  body header {background:linear-gradient(108deg,var(--night),var(--paper));color:var(--ink);border-bottom:var(--rule)}
+  body main>header {border-radius:12px 12px 0 0}
+  body header :is(.mast,.meta,.meta>span,.mast>span) {font-weight:600;color:var(--brass);font-size:13px}
+  body header h1 {font-size:clamp(23px,2.6vw,34px);color:var(--ink);line-height:1.35;margin-block:16px 10px}
+  body header p {color:var(--muted);font-size:14px}
+  body header summary {color:var(--blue)}
+  body .ledger th:first-child {background:var(--paper)}
+  body .ledger thead th:first-child,body thead th {background:var(--wash);color:var(--muted)}
+  body .overview,body .compare,body .ledger,body .source {border-radius:10px}
+  body a:not(.bar) {color:var(--blue)}
+  body :focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+  @media(max-width:1120px){body:not(.report-cross)>main{margin:0 auto;border:0;border-radius:0}}
+  @media(max-width:360px){.report-mast strong span{display:none}}
+}
+@media print {.report-mast{display:none}}</style>
+</head>
+<body class="report-layers">
+<div class="report-mast"><div>
+  <strong><svg width="28" height="28" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M2 27 12 9l5 9-5 9zM14 27 26 5l4 7-8 15zM25 27l6-11 4 7-2 4z"/></svg>海隅 <span>策略实验 · 合成行情示例（非真实收益）</span></strong>
+  <details class="report-theme"><summary><span>浅色阅读</span><span>深色阅读</span></summary></details>
+</div></div>
+<main>
+  <header>
+    <div class="mast">港股模拟研究 · V6.2 <span>五日调仓 · 每日风控</span></div>
+    <h1>五层收益验证</h1>
+    <p>依次改变选股排序、市场判断、策略权重和单股仓位。扣除交易成本后，L4 能否跑赢原版 L0？</p>
+    <details><summary>查看五层规则与可比条件</summary>
+      <p>L0 沿用 V6.1 五日主相位。L1 在通过预测门槛后，按原信号、费后预期和盈利概率的名次，以 50%、25%、25% 混合排序。</p>
+      <p>L2 从此前 90 日中取最近 60 个有效波动率判断市场，仍要求当日覆盖至少 80%。高波动先退出，下行减半，数据不足不加仓。</p>
+      <p>L3 首次有效评分直接采用原权重，此后新旧权重各半，非正权重立即归零，单策略上限 50%。L4 按 1.5% 日波动目标缩减高波动股票的仓位，不放大、不转配。</p>
+      <p>各组独立持仓。每对比较都要求双方到期前至少有一个有效信号日、全窗估值完整、没有成交或估值缺口且已清算。信号日指具备有效市场状态，不保证成交。</p>
+      <p>无信号、缺价或未清算的窗口照列，不计入涉及该组的比较。“—”表示缺失或不适用。各对分母可能不同，相邻层的收益差中位数不可直接相加。</p>
+    </details>
+  </header>
+  <section class="period" id="holdout">
+    <h2>留出期 <small>2022-01-03 至 2023-12-29 · 489 个交易日</small></h2>
+    <p>未用于本次选参。独立预热和训练，不带入后期权重。</p>
+    <div class="overview">
+      <h3>主比较 · L4 − L0 <small>逐窗计算费后收益差，再取中位数。两池分别统计。</small></h3>
+      <div class="pairs"><div class="main">
+    <h3>12 只股票 <small>可用 12 只 · 行情覆盖率 100.00%</small></h3>
+    <p>主比较可比 6 / 6 窗 · 五组共同可比 6 / 6 窗</p>
+    <div class="result">
+      <span><small>费后收益差中位数</small><strong><span class="">0.00</span></strong> 个百分点</span>
+      <span class="score">1 胜 · 3 平 · 2 负
+    <small>现金平局 3 窗</small></span></div><div class="bar" aria-hidden="true"><i style="flex:1"></i><i style="flex:3"></i><i style="flex:2"></i></div><table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="">0.00%</span></td><td><span class="loss">-0.04%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>1 / 6</td><td>0 / 6</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">最差回撤</th>
+      <td>0.86%</td><td>0.78%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>0 / 6</td><td>0 / 6</td></tr></tbody></table>
+
+  </div><div class="main">
+    <h3>24 只股票 <small>可用 24 只 · 行情覆盖率 100.00%</small></h3>
+    <p>主比较可比 6 / 6 窗 · 五组共同可比 6 / 6 窗</p>
+    <div class="result">
+      <span><small>费后收益差中位数</small><strong><span class="gain">+0.07</span></strong> 个百分点</span>
+      <span class="score">3 胜 · 3 平 · 0 负
+    <small>现金平局 3 窗</small></span></div><div class="bar" aria-hidden="true"><i style="flex:3"></i><i style="flex:3"></i><i style="flex:0"></i></div><table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>1 / 6</td><td>1 / 6</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">最差回撤</th>
+      <td>1.99%</td><td>1.93%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>0 / 6</td><td>1 / 6</td></tr></tbody></table>
+
+  </div></div>
+      <p>正差只表示跑赢原版，不等于盈利。盈利指费后收益大于零，结算达标要求清算后收益至少为 8.00%。</p>
+      <p>现金平局计入平局，双方均未成交。双倍成本同时加倍交易费与滑点，分母为有压力测试结果的可比窗数。</p>
+    </div><article class="pool">
+    <h3>12 只股票 · 逐层对照 <small>尾部余 9 个交易日，不计入比较</small></h3>
+
+    <details class="source"><summary>行情来源、缺失日期与校验值</summary>
+    <p>DEMO · 合成行情，非真实历史收益 · 2022-01-03 至 2023-12-29</p>
+    <p>固定名单：00001、00002、00003、00005、00388、00669、00700、00762、00883、00941、00992、01299</p>
+    <p>股票代码和交易日只用于确定模拟场景。所有价格和成交量均为程序生成。</p>
+
+
+    <p>SHA-256：<code>6ff508bb5ed54055c8978da58258e2300cb5629a6372515bf0b08ea19eafa34b</code></p></details>
+    <p>各层仅与上一层比较。胜平负看本层相对上一层的费后收益差，展开可核对双方表现。</p>
+    <details class="step"><summary><span class="line">
+    <span><small>选股排序</small><b>L1 − L0</b></span>
+    <span><small>可比窗 / 全部窗</small><b>6 / 6</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">0 胜 · 4 平 · 2 负
+    <small>现金平局 3 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L0 原版</th><th scope="col">L1 选股排序</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="">0.00%</span></td><td><span class="loss">-0.07%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>1 / 6</td><td>0 / 6</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">最差回撤</th>
+      <td>0.86%</td><td>1.15%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>0 / 6</td><td>0 / 6</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>市场状态</small><b>L2 − L1</b></span>
+    <span><small>可比窗 / 全部窗</small><b>6 / 6</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">0 胜 · 6 平 · 0 负
+    <small>现金平局 3 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="loss">-0.07%</span></td><td><span class="loss">-0.07%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">最差回撤</th>
+      <td>1.15%</td><td>1.15%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>0 / 6</td><td>0 / 6</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>策略权重</small><b>L3 − L2</b></span>
+    <span><small>可比窗 / 全部窗</small><b>6 / 6</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="gain">+0.0011</span></b></span>
+    <span class="score">3 胜 · 3 平 · 0 负
+    <small>现金平局 3 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="loss">-0.07%</span></td><td><span class="loss">-0.04%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">最差回撤</th>
+      <td>1.15%</td><td>0.78%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>0 / 6</td><td>0 / 6</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>波动控仓</small><b>L4 − L3</b></span>
+    <span><small>可比窗 / 全部窗</small><b>6 / 6</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">0 胜 · 6 平 · 0 负
+    <small>现金平局 3 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L3 策略权重</th><th scope="col">L4 波动控仓</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="loss">-0.04%</span></td><td><span class="loss">-0.04%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">最差回撤</th>
+      <td>0.78%</td><td>0.78%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>0 / 6</td><td>0 / 6</td></tr></tbody></table></details>
+    <h4>逐窗费后收益率 <small>C 等权、D 盈富基金 02800 只作参照，不参与胜负。</small></h4>
+    <details class="window"><summary>
+    <span class="line">
+      <span class="dates">2022-05-19 至 2022-08-12<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="">0.00%</span></b></span><span><small>L4 完整版</small><b><span class="">0.00%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="">0.00</span></b></span>
+      <span><small>C 等权</small><b><span class="loss">-6.75%</span></b></span><span><small>D 02800</small><b><span class="loss">-6.85%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L0 与 L4 双方均未成交，全现金持平。</span></summary>
+    <p>共同估值截止 2022-08-15。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="loss">-6,754.73</span></td><td><span class="loss">-6,852.24</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="loss">-6.75%</span></td><td><span class="loss">-6.85%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>7.00%</td><td>6.85%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>193.24%</td><td>193.14%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>193.24</td><td>193.14</td></tr><tr><th scope="row">滑点</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>96.62</td><td>96.57</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="loss">-7.03%</span></td><td><span class="loss">-7.13%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>00002</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+146.54</span></td><td><span class="loss">-6,852.24</span></td></tr><tr><th scope="row">其余合计</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="loss">-6,901.27</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2022-08-11</td><td>2022-08-11</td><td>2022-08-11</td><td>2022-08-11</td><td>2022-08-11</td><td>2022-08-11</td><td>2022-08-11</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td></tr><tr><th scope="row">清算日</th>
+        <td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-15</td><td>2022-08-15</td></tr></tbody>
+    </table></div><div class="idle"><b>零成交原因</b> · 按普通调仓日统计，每日只计一项。
+    <p><b>L0 原版</b>：高风险 2 次，无正权重 10 次</p><p><b>L4 波动控仓</b>：高风险 2 次，无正权重 10 次</p></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2022-08-22 至 2022-11-15<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="">0.00%</span></b></span><span><small>L4 完整版</small><b><span class="">0.00%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="">0.00</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+0.41%</span></b></span><span><small>D 02800</small><b><span class="gain">+1.41%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L0 与 L4 双方均未成交，全现金持平。</span></summary>
+    <p>共同估值截止 2022-11-16。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="gain">+414.54</span></td><td><span class="gain">+1,406.03</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+0.41%</span></td><td><span class="gain">+1.41%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>4.75%</td><td>2.62%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>200.42%</td><td>201.41%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>200.42</td><td>201.41</td></tr><tr><th scope="row">滑点</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>100.21</td><td>100.70</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+0.11%</span></td><td><span class="gain">+1.10%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>00388</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+1,360.05</span></td><td><span class="gain">+1,406.03</span></td></tr><tr><th scope="row">其余合计</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="loss">-945.51</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2022-11-14</td><td>2022-11-14</td><td>2022-11-14</td><td>2022-11-14</td><td>2022-11-14</td><td>2022-11-14</td><td>2022-11-14</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td></tr><tr><th scope="row">清算日</th>
+        <td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-16</td><td>2022-11-16</td></tr></tbody>
+    </table></div><div class="idle"><b>零成交原因</b> · 按普通调仓日统计，每日只计一项。
+    <p><b>L0 原版</b>：高风险 6 次，无正权重 6 次</p><p><b>L4 波动控仓</b>：高风险 6 次，无正权重 6 次</p></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2022-11-23 至 2023-02-22<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-0.22%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-0.26%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="loss">-0.04</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+1.76%</span></b></span><span><small>D 02800</small><b><span class="gain">+2.23%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2023-02-23。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-221.39</span></td><td><span class="loss">-260.77</span></td><td><span class="loss">-521.46</span></td><td><span class="loss">-521.46</span></td><td><span class="loss">-260.77</span></td><td><span class="gain">+1,757.88</span></td><td><span class="gain">+2,233.13</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-0.22%</span></td><td><span class="loss">-0.26%</span></td><td><span class="loss">-0.52%</span></td><td><span class="loss">-0.52%</span></td><td><span class="loss">-0.26%</span></td><td><span class="gain">+1.76%</span></td><td><span class="gain">+2.23%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.22%</td><td>0.26%</td><td>0.52%</td><td>0.52%</td><td>0.26%</td><td>3.16%</td><td>2.50%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>1.67%</td><td>0.82%</td><td>1.65%</td><td>1.65%</td><td>0.82%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>39.83%</td><td>19.77%</td><td>39.53%</td><td>39.53%</td><td>19.77%</td><td>201.76%</td><td>202.24%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>6</td><td>6</td><td>6</td><td>6</td><td>6</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>39.83</td><td>19.77</td><td>39.53</td><td>39.53</td><td>19.77</td><td>201.76</td><td>202.24</td></tr><tr><th scope="row">滑点</th>
+        <td>19.91</td><td>9.88</td><td>19.76</td><td>19.76</td><td>9.88</td><td>100.88</td><td>101.12</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-0.28%</span></td><td><span class="loss">-0.29%</span></td><td><span class="loss">-0.58%</span></td><td><span class="loss">-0.58%</span></td><td><span class="loss">-0.29%</span></td><td><span class="gain">+1.45%</span></td><td><span class="gain">+1.93%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00883</td><td>00388</td><td>00388</td><td>00388</td><td>00388</td><td>00005</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="loss">-37.30</span></td><td><span class="loss">-26.97</span></td><td><span class="loss">-53.93</span></td><td><span class="loss">-53.93</span></td><td><span class="loss">-26.97</span></td><td><span class="gain">+1,751.48</span></td><td><span class="gain">+2,233.13</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-184.08</span></td><td><span class="loss">-233.80</span></td><td><span class="loss">-467.53</span></td><td><span class="loss">-467.53</span></td><td><span class="loss">-233.80</span></td><td><span class="gain">+6.40</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>5.00</td><td>5.00</td><td>5.00</td><td>5.00</td><td>5.00</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2023-02-21</td><td>2023-02-21</td><td>2023-02-21</td><td>2023-02-21</td><td>2023-02-21</td><td>2023-02-21</td><td>2023-02-21</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td></tr><tr><th scope="row">清算日</th>
+        <td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-23</td><td>2023-02-23</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2023-03-02 至 2023-05-31<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+0.13%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-0.08%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="loss">-0.21</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+4.50%</span></b></span><span><small>D 02800</small><b><span class="gain">+3.87%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2023-06-01。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+129.78</span></td><td><span class="loss">-79.40</span></td><td><span class="loss">-135.01</span></td><td><span class="loss">-135.01</span></td><td><span class="loss">-79.40</span></td><td><span class="gain">+4,504.13</span></td><td><span class="gain">+3,874.47</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+0.13%</span></td><td><span class="loss">-0.08%</span></td><td><span class="loss">-0.14%</span></td><td><span class="loss">-0.14%</span></td><td><span class="loss">-0.08%</span></td><td><span class="gain">+4.50%</span></td><td><span class="gain">+3.87%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.86%</td><td>0.78%</td><td>1.15%</td><td>1.15%</td><td>0.78%</td><td>2.12%</td><td>1.62%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>12.64%</td><td>9.55%</td><td>12.63%</td><td>12.63%</td><td>9.55%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>159.90%</td><td>170.44%</td><td>212.44%</td><td>212.44%</td><td>170.44%</td><td>204.51%</td><td>203.88%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>18</td><td>20</td><td>20</td><td>20</td><td>20</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>159.90</td><td>170.44</td><td>212.44</td><td>212.44</td><td>170.44</td><td>204.51</td><td>203.88</td></tr><tr><th scope="row">滑点</th>
+        <td>79.95</td><td>85.22</td><td>106.22</td><td>106.22</td><td>85.22</td><td>102.26</td><td>101.94</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-0.11%</span></td><td><span class="loss">-0.33%</span></td><td><span class="loss">-0.45%</span></td><td><span class="loss">-0.45%</span></td><td><span class="loss">-0.33%</span></td><td><span class="gain">+4.19%</span></td><td><span class="gain">+3.56%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>01299</td><td>01299</td><td>01299</td><td>01299</td><td>01299</td><td>00941</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+392.55</span></td><td><span class="gain">+366.03</span></td><td><span class="gain">+391.54</span></td><td><span class="gain">+391.54</span></td><td><span class="gain">+366.03</span></td><td><span class="gain">+2,201.88</span></td><td><span class="gain">+3,874.47</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-262.77</span></td><td><span class="loss">-445.43</span></td><td><span class="loss">-526.55</span></td><td><span class="loss">-526.55</span></td><td><span class="loss">-445.43</span></td><td><span class="gain">+2,302.24</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>9.43</td><td>6.70</td><td>7.11</td><td>7.11</td><td>6.70</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>16.73%</td><td>16.53%</td><td>12.54%</td><td>12.54%</td><td>16.53%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2023-05-30</td><td>2023-05-30</td><td>2023-05-30</td><td>2023-05-30</td><td>2023-05-30</td><td>2023-05-30</td><td>2023-05-30</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td></tr><tr><th scope="row">清算日</th>
+        <td>2023-06-01</td><td>2023-06-01</td><td>2023-06-01</td><td>2023-06-01</td><td>2023-06-01</td><td>2023-06-01</td><td>2023-06-01</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2023-06-08 至 2023-09-04<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-0.14%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-0.14%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+0.0022</span></b></span>
+      <span><small>C 等权</small><b><span class="loss">-7.28%</span></b></span><span><small>D 02800</small><b><span class="loss">-5.09%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L4 跑赢 L0，仍亏损。</span></summary>
+    <p>共同估值截止 2023-09-05。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-140.14</span></td><td><span class="loss">-137.95</span></td><td><span class="loss">-140.14</span></td><td><span class="loss">-140.14</span></td><td><span class="loss">-137.95</span></td><td><span class="loss">-7,282.73</span></td><td><span class="loss">-5,085.83</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-0.14%</span></td><td><span class="loss">-0.14%</span></td><td><span class="loss">-0.14%</span></td><td><span class="loss">-0.14%</span></td><td><span class="loss">-0.14%</span></td><td><span class="loss">-7.28%</span></td><td><span class="loss">-5.09%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.45%</td><td>0.44%</td><td>0.45%</td><td>0.45%</td><td>0.44%</td><td>8.90%</td><td>7.36%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>1.65%</td><td>1.62%</td><td>1.65%</td><td>1.65%</td><td>1.62%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>39.47%</td><td>38.85%</td><td>39.47%</td><td>39.47%</td><td>38.85%</td><td>192.71%</td><td>194.91%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>4</td><td>4</td><td>4</td><td>4</td><td>4</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>39.47</td><td>38.85</td><td>39.47</td><td>39.47</td><td>38.85</td><td>192.71</td><td>194.91</td></tr><tr><th scope="row">滑点</th>
+        <td>19.73</td><td>19.43</td><td>19.73</td><td>19.73</td><td>19.43</td><td>96.35</td><td>97.45</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-0.20%</span></td><td><span class="loss">-0.20%</span></td><td><span class="loss">-0.20%</span></td><td><span class="loss">-0.20%</span></td><td><span class="loss">-0.20%</span></td><td><span class="loss">-7.56%</span></td><td><span class="loss">-5.37%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00669</td><td>00669</td><td>00669</td><td>00669</td><td>00669</td><td>00883</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="loss">-55.81</span></td><td><span class="loss">-54.94</span></td><td><span class="loss">-55.81</span></td><td><span class="loss">-55.81</span></td><td><span class="loss">-54.94</span></td><td><span class="gain">+805.60</span></td><td><span class="loss">-5,085.83</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-84.32</span></td><td><span class="loss">-83.01</span></td><td><span class="loss">-84.32</span></td><td><span class="loss">-84.32</span></td><td><span class="loss">-83.01</span></td><td><span class="loss">-8,088.32</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>5.00</td><td>5.00</td><td>5.00</td><td>5.00</td><td>5.00</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2023-08-31</td><td>2023-08-31</td><td>2023-08-31</td><td>2023-08-31</td><td>2023-08-31</td><td>2023-08-31</td><td>2023-08-31</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td></tr><tr><th scope="row">清算日</th>
+        <td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-05</td><td>2023-09-05</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2023-09-13 至 2023-12-07<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="">0.00%</span></b></span><span><small>L4 完整版</small><b><span class="">0.00%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="">0.00</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+2.90%</span></b></span><span><small>D 02800</small><b><span class="gain">+5.53%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L0 与 L4 双方均未成交，全现金持平。</span></summary>
+    <p>共同估值截止 2023-12-08。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="gain">+2,898.68</span></td><td><span class="gain">+5,530.17</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+2.90%</span></td><td><span class="gain">+5.53%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>3.85%</td><td>2.24%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>202.90%</td><td>205.54%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>202.90</td><td>205.54</td></tr><tr><th scope="row">滑点</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>101.45</td><td>102.77</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+2.59%</span></td><td><span class="gain">+5.21%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>00002</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+2,965.78</span></td><td><span class="gain">+5,530.17</span></td></tr><tr><th scope="row">其余合计</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="loss">-67.10</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2023-12-06</td><td>2023-12-06</td><td>2023-12-06</td><td>2023-12-06</td><td>2023-12-06</td><td>2023-12-06</td><td>2023-12-06</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td></tr><tr><th scope="row">清算日</th>
+        <td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-08</td><td>2023-12-08</td></tr></tbody>
+    </table></div><div class="idle"><b>零成交原因</b> · 按普通调仓日统计，每日只计一项。
+    <p><b>L0 原版</b>：高风险 2 次，无正权重 10 次</p><p><b>L4 波动控仓</b>：高风险 2 次，无正权重 10 次</p></div></details>
+  </article><article class="pool">
+    <h3>24 只股票 · 逐层对照 <small>尾部余 9 个交易日，不计入比较</small></h3>
+
+    <details class="source"><summary>行情来源、缺失日期与校验值</summary>
+    <p>DEMO · 合成行情，非真实历史收益 · 2022-01-03 至 2023-12-29</p>
+    <p>固定名单：00001、00002、00003、00005、00388、00669、00700、00762、00883、00941、00992、01299、00006、00011、00012、00016、00017、00019、00027、00066、00101、00175、00267、00288</p>
+    <p>股票代码和交易日只用于确定模拟场景。所有价格和成交量均为程序生成。</p>
+
+
+    <p>SHA-256：<code>f438e777dab980585b9193230a30b9ca876b19cd53fdaec08a5341028a46f80a</code></p></details>
+    <p>各层仅与上一层比较。胜平负看本层相对上一层的费后收益差，展开可核对双方表现。</p>
+    <details class="step"><summary><span class="line">
+    <span><small>选股排序</small><b>L1 − L0</b></span>
+    <span><small>可比窗 / 全部窗</small><b>6 / 6</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">2 胜 · 3 平 · 1 负
+    <small>现金平局 3 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L0 原版</th><th scope="col">L1 选股排序</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>1 / 6</td><td>1 / 6</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">最差回撤</th>
+      <td>1.99%</td><td>2.13%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>0 / 6</td><td>1 / 6</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>市场状态</small><b>L2 − L1</b></span>
+    <span><small>可比窗 / 全部窗</small><b>6 / 6</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">0 胜 · 4 平 · 2 负
+    <small>现金平局 3 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>1 / 6</td><td>1 / 6</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">最差回撤</th>
+      <td>2.13%</td><td>2.17%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>1 / 6</td><td>1 / 6</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>策略权重</small><b>L3 − L2</b></span>
+    <span><small>可比窗 / 全部窗</small><b>6 / 6</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">1 胜 · 4 平 · 1 负
+    <small>现金平局 3 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>1 / 6</td><td>1 / 6</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">最差回撤</th>
+      <td>2.17%</td><td>1.93%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>1 / 6</td><td>1 / 6</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>波动控仓</small><b>L4 − L3</b></span>
+    <span><small>可比窗 / 全部窗</small><b>6 / 6</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">0 胜 · 6 平 · 0 负
+    <small>现金平局 3 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L3 策略权重</th><th scope="col">L4 波动控仓</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>1 / 6</td><td>1 / 6</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 6</td><td>0 / 6</td></tr><tr><th scope="row">最差回撤</th>
+      <td>1.93%</td><td>1.93%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>1 / 6</td><td>1 / 6</td></tr></tbody></table></details>
+    <h4>逐窗费后收益率 <small>C 等权、D 盈富基金 02800 只作参照，不参与胜负。</small></h4>
+    <details class="window"><summary>
+    <span class="line">
+      <span class="dates">2022-05-19 至 2022-08-12<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-0.33%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-0.10%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+0.23</span></b></span>
+      <span><small>C 等权</small><b><span class="loss">-7.45%</span></b></span><span><small>D 02800</small><b><span class="loss">-6.85%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L4 跑赢 L0，仍亏损。</span></summary>
+    <p>共同估值截止 2022-08-15。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-328.03</span></td><td><span class="loss">-96.23</span></td><td><span class="loss">-96.23</span></td><td><span class="loss">-96.23</span></td><td><span class="loss">-96.23</span></td><td><span class="loss">-7,453.50</span></td><td><span class="loss">-6,852.24</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-0.33%</span></td><td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td><td><span class="loss">-7.45%</span></td><td><span class="loss">-6.85%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.37%</td><td>0.35%</td><td>0.35%</td><td>0.35%</td><td>0.35%</td><td>7.45%</td><td>6.85%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>1.64%</td><td>1.65%</td><td>1.65%</td><td>1.65%</td><td>1.65%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>39.51%</td><td>39.75%</td><td>39.75%</td><td>39.75%</td><td>39.75%</td><td>192.54%</td><td>193.14%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>6</td><td>6</td><td>6</td><td>6</td><td>6</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>39.51</td><td>39.75</td><td>39.75</td><td>39.75</td><td>39.75</td><td>192.54</td><td>193.14</td></tr><tr><th scope="row">滑点</th>
+        <td>19.76</td><td>19.87</td><td>19.87</td><td>19.87</td><td>19.87</td><td>96.27</td><td>96.57</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-0.39%</span></td><td><span class="loss">-0.16%</span></td><td><span class="loss">-0.16%</span></td><td><span class="loss">-0.16%</span></td><td><span class="loss">-0.16%</span></td><td><span class="loss">-7.73%</span></td><td><span class="loss">-7.13%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00005</td><td>00003</td><td>00003</td><td>00003</td><td>00003</td><td>00066</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="loss">-25.76</span></td><td><span class="gain">+88.01</span></td><td><span class="gain">+88.01</span></td><td><span class="gain">+88.01</span></td><td><span class="gain">+88.01</span></td><td><span class="gain">+348.93</span></td><td><span class="loss">-6,852.24</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-302.27</span></td><td><span class="loss">-184.24</span></td><td><span class="loss">-184.24</span></td><td><span class="loss">-184.24</span></td><td><span class="loss">-184.24</span></td><td><span class="loss">-7,802.42</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>5.00</td><td>5.00</td><td>5.00</td><td>5.00</td><td>5.00</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2022-08-11</td><td>2022-08-11</td><td>2022-08-11</td><td>2022-08-11</td><td>2022-08-11</td><td>2022-08-11</td><td>2022-08-11</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td></tr><tr><th scope="row">清算日</th>
+        <td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-12</td><td>2022-08-15</td><td>2022-08-15</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2022-08-22 至 2022-11-15<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="">0.00%</span></b></span><span><small>L4 完整版</small><b><span class="">0.00%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="">0.00</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+2.55%</span></b></span><span><small>D 02800</small><b><span class="gain">+1.41%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L0 与 L4 双方均未成交，全现金持平。</span></summary>
+    <p>共同估值截止 2022-11-16。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="gain">+2,552.06</span></td><td><span class="gain">+1,406.03</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+2.55%</span></td><td><span class="gain">+1.41%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>3.08%</td><td>2.62%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>202.56%</td><td>201.41%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>202.55</td><td>201.41</td></tr><tr><th scope="row">滑点</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>101.28</td><td>100.70</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+2.24%</span></td><td><span class="gain">+1.10%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>00066</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+797.90</span></td><td><span class="gain">+1,406.03</span></td></tr><tr><th scope="row">其余合计</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+1,754.16</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2022-11-14</td><td>2022-11-14</td><td>2022-11-14</td><td>2022-11-14</td><td>2022-11-14</td><td>2022-11-14</td><td>2022-11-14</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td></tr><tr><th scope="row">清算日</th>
+        <td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-15</td><td>2022-11-16</td><td>2022-11-16</td></tr></tbody>
+    </table></div><div class="idle"><b>零成交原因</b> · 按普通调仓日统计，每日只计一项。
+    <p><b>L0 原版</b>：高风险 4 次，无正权重 8 次</p><p><b>L4 波动控仓</b>：高风险 4 次，无正权重 8 次</p></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2022-11-23 至 2023-02-22<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-1.89%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-1.75%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+0.14</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+1.30%</span></b></span><span><small>D 02800</small><b><span class="gain">+2.23%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L4 跑赢 L0，仍亏损。</span></summary>
+    <p>共同估值截止 2023-02-23。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-1,888.55</span></td><td><span class="loss">-1,747.36</span></td><td><span class="loss">-1,945.17</span></td><td><span class="loss">-1,984.75</span></td><td><span class="loss">-1,747.36</span></td><td><span class="gain">+1,299.58</span></td><td><span class="gain">+2,233.13</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-1.89%</span></td><td><span class="loss">-1.75%</span></td><td><span class="loss">-1.95%</span></td><td><span class="loss">-1.98%</span></td><td><span class="loss">-1.75%</span></td><td><span class="gain">+1.30%</span></td><td><span class="gain">+2.23%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>1.99%</td><td>1.93%</td><td>2.13%</td><td>2.17%</td><td>1.93%</td><td>2.95%</td><td>2.50%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>16.09%</td><td>14.23%</td><td>16.10%</td><td>15.69%</td><td>14.23%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>383.13%</td><td>351.50%</td><td>396.13%</td><td>386.06%</td><td>351.50%</td><td>201.30%</td><td>202.24%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>30</td><td>28</td><td>32</td><td>31</td><td>28</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>383.13</td><td>351.50</td><td>396.13</td><td>386.06</td><td>351.50</td><td>201.30</td><td>202.24</td></tr><tr><th scope="row">滑点</th>
+        <td>191.57</td><td>175.75</td><td>198.07</td><td>193.03</td><td>175.75</td><td>100.65</td><td>101.12</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-2.46%</span></td><td><span class="loss">-2.27%</span></td><td><span class="loss">-2.53%</span></td><td><span class="loss">-2.56%</span></td><td><span class="loss">-2.27%</span></td><td><span class="gain">+1.00%</span></td><td><span class="gain">+1.93%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00016</td><td>00016</td><td>00016</td><td>00016</td><td>00016</td><td>00005</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+202.20</span></td><td><span class="gain">+142.12</span></td><td><span class="gain">+202.20</span></td><td><span class="gain">+162.05</span></td><td><span class="gain">+142.12</span></td><td><span class="gain">+875.74</span></td><td><span class="gain">+2,233.13</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-2,090.75</span></td><td><span class="loss">-1,889.48</span></td><td><span class="loss">-2,147.37</span></td><td><span class="loss">-2,146.80</span></td><td><span class="loss">-1,889.48</span></td><td><span class="gain">+423.84</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>5.00</td><td>4.82</td><td>4.84</td><td>4.83</td><td>4.82</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>20.56%</td><td>25.62%</td><td>23.18%</td><td>23.66%</td><td>25.62%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2023-02-21</td><td>2023-02-21</td><td>2023-02-21</td><td>2023-02-21</td><td>2023-02-21</td><td>2023-02-21</td><td>2023-02-21</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td><td>2023-02-22</td></tr><tr><th scope="row">清算日</th>
+        <td>2023-02-23</td><td>2023-02-23</td><td>2023-02-23</td><td>2023-02-23</td><td>2023-02-23</td><td>2023-02-23</td><td>2023-02-23</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2023-03-02 至 2023-05-31<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+0.29%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+0.89%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+0.60</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+3.00%</span></b></span><span><small>D 02800</small><b><span class="gain">+3.87%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2023-06-01。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+293.17</span></td><td><span class="gain">+888.94</span></td><td><span class="gain">+1,314.07</span></td><td><span class="gain">+1,312.65</span></td><td><span class="gain">+888.94</span></td><td><span class="gain">+3,001.72</span></td><td><span class="gain">+3,874.47</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+0.29%</span></td><td><span class="gain">+0.89%</span></td><td><span class="gain">+1.31%</span></td><td><span class="gain">+1.31%</span></td><td><span class="gain">+0.89%</span></td><td><span class="gain">+3.00%</span></td><td><span class="gain">+3.87%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.74%</td><td>0.35%</td><td>0.58%</td><td>0.58%</td><td>0.35%</td><td>2.28%</td><td>1.62%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>13.29%</td><td>8.75%</td><td>13.33%</td><td>13.32%</td><td>8.75%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>212.97%</td><td>197.34%</td><td>295.45%</td><td>295.44%</td><td>197.34%</td><td>203.01%</td><td>203.88%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>20</td><td>23</td><td>23</td><td>29</td><td>23</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>212.97</td><td>197.34</td><td>295.44</td><td>295.44</td><td>197.34</td><td>203.00</td><td>203.88</td></tr><tr><th scope="row">滑点</th>
+        <td>106.49</td><td>98.67</td><td>147.72</td><td>147.72</td><td>98.67</td><td>101.50</td><td>101.94</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-0.02%</span></td><td><span class="gain">+0.59%</span></td><td><span class="gain">+0.87%</span></td><td><span class="gain">+0.87%</span></td><td><span class="gain">+0.59%</span></td><td><span class="gain">+2.69%</span></td><td><span class="gain">+3.56%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00267</td><td>00267</td><td>00267</td><td>00267</td><td>00267</td><td>00941</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+513.36</span></td><td><span class="gain">+451.17</span></td><td><span class="gain">+517.35</span></td><td><span class="gain">+517.34</span></td><td><span class="gain">+451.17</span></td><td><span class="gain">+1,100.94</span></td><td><span class="gain">+3,874.47</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-220.20</span></td><td><span class="gain">+437.76</span></td><td><span class="gain">+796.72</span></td><td><span class="gain">+795.30</span></td><td><span class="gain">+437.76</span></td><td><span class="gain">+1,900.78</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>7.47</td><td>5.34</td><td>5.45</td><td>5.45</td><td>5.34</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.11%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2023-05-30</td><td>2023-05-30</td><td>2023-05-30</td><td>2023-05-30</td><td>2023-05-30</td><td>2023-05-30</td><td>2023-05-30</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td></tr><tr><th scope="row">清算日</th>
+        <td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-05-31</td><td>2023-06-01</td><td>2023-06-01</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2023-06-08 至 2023-09-04<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="">0.00%</span></b></span><span><small>L4 完整版</small><b><span class="">0.00%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="">0.00</span></b></span>
+      <span><small>C 等权</small><b><span class="loss">-7.19%</span></b></span><span><small>D 02800</small><b><span class="loss">-5.09%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L0 与 L4 双方均未成交，全现金持平。</span></summary>
+    <p>共同估值截止 2023-09-05。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="loss">-7,192.05</span></td><td><span class="loss">-5,085.83</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="loss">-7.19%</span></td><td><span class="loss">-5.09%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>9.06%</td><td>7.36%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>192.80%</td><td>194.91%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>192.80</td><td>194.91</td></tr><tr><th scope="row">滑点</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>96.40</td><td>97.45</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="loss">-7.47%</span></td><td><span class="loss">-5.37%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>00883</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+402.80</span></td><td><span class="loss">-5,085.83</span></td></tr><tr><th scope="row">其余合计</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="loss">-7,594.85</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2023-08-31</td><td>2023-08-31</td><td>2023-08-31</td><td>2023-08-31</td><td>2023-08-31</td><td>2023-08-31</td><td>2023-08-31</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td></tr><tr><th scope="row">清算日</th>
+        <td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-04</td><td>2023-09-05</td><td>2023-09-05</td></tr></tbody>
+    </table></div><div class="idle"><b>零成交原因</b> · 按普通调仓日统计，每日只计一项。
+    <p><b>L0 原版</b>：高风险 1 次，无正权重 10 次，无过线预测 1 次</p><p><b>L4 波动控仓</b>：高风险 1 次，无正权重 10 次，无过线预测 1 次</p></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2023-09-13 至 2023-12-07<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="">0.00%</span></b></span><span><small>L4 完整版</small><b><span class="">0.00%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="">0.00</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+3.83%</span></b></span><span><small>D 02800</small><b><span class="gain">+5.53%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L0 与 L4 双方均未成交，全现金持平。</span></summary>
+    <p>共同估值截止 2023-12-08。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="gain">+3,832.29</span></td><td><span class="gain">+5,530.17</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+3.83%</span></td><td><span class="gain">+5.53%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>3.28%</td><td>2.24%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>203.84%</td><td>205.54%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>203.84</td><td>205.54</td></tr><tr><th scope="row">滑点</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>101.92</td><td>102.77</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+3.52%</span></td><td><span class="gain">+5.21%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>00002</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+1,482.89</span></td><td><span class="gain">+5,530.17</span></td></tr><tr><th scope="row">其余合计</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+2,349.41</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2023-12-06</td><td>2023-12-06</td><td>2023-12-06</td><td>2023-12-06</td><td>2023-12-06</td><td>2023-12-06</td><td>2023-12-06</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td></tr><tr><th scope="row">清算日</th>
+        <td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-07</td><td>2023-12-08</td><td>2023-12-08</td></tr></tbody>
+    </table></div><div class="idle"><b>零成交原因</b> · 按普通调仓日统计，每日只计一项。
+    <p><b>L0 原版</b>：高风险 1 次，无正权重 11 次</p><p><b>L4 波动控仓</b>：高风险 1 次，无正权重 11 次</p></div></details>
+  </article>
+  </section><section class="period" id="diagnostic">
+    <h2>诊断期 <small>2024-01-02 至 2026-12-11 · 726 个交易日</small></h2>
+    <p>用于核对 V6.1 原版表现。该时期已看过，不是独立盲测。</p>
+    <div class="overview">
+      <h3>主比较 · L4 − L0 <small>逐窗计算费后收益差，再取中位数。两池分别统计。</small></h3>
+      <div class="pairs"><div class="main">
+    <h3>12 只股票 <small>可用 12 只 · 行情覆盖率 100.00%</small></h3>
+    <p>主比较可比 9 / 9 窗 · 五组共同可比 9 / 9 窗</p>
+    <div class="result">
+      <span><small>费后收益差中位数</small><strong><span class="">0.00</span></strong> 个百分点</span>
+      <span class="score">4 胜 · 1 平 · 4 负
+    <small>现金平局 1 窗</small></span></div><div class="bar" aria-hidden="true"><i style="flex:4"></i><i style="flex:1"></i><i style="flex:4"></i></div><table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>3 / 9</td><td>3 / 9</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 9</td><td>0 / 9</td></tr><tr><th scope="row">最差回撤</th>
+      <td>2.09%</td><td>2.22%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>2 / 9</td><td>3 / 9</td></tr></tbody></table>
+
+  </div><div class="main">
+    <h3>24 只股票 <small>可用 24 只 · 行情覆盖率 100.00%</small></h3>
+    <p>主比较可比 9 / 9 窗 · 五组共同可比 9 / 9 窗</p>
+    <div class="result">
+      <span><small>费后收益差中位数</small><strong><span class="">0.00</span></strong> 个百分点</span>
+      <span class="score">4 胜 · 1 平 · 4 负
+    <small>现金平局 1 窗</small></span></div><div class="bar" aria-hidden="true"><i style="flex:4"></i><i style="flex:1"></i><i style="flex:4"></i></div><table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="gain">+0.66%</span></td><td><span class="gain">+1.52%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>6 / 9</td><td>7 / 9</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 9</td><td>0 / 9</td></tr><tr><th scope="row">最差回撤</th>
+      <td>3.18%</td><td>2.79%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>5 / 9</td><td>7 / 9</td></tr></tbody></table>
+
+  </div></div>
+      <p>正差只表示跑赢原版，不等于盈利。盈利指费后收益大于零，结算达标要求清算后收益至少为 8.00%。</p>
+      <p>现金平局计入平局，双方均未成交。双倍成本同时加倍交易费与滑点，分母为有压力测试结果的可比窗数。</p>
+    </div><article class="pool">
+    <h3>12 只股票 · 逐层对照 <small>尾部余 51 个交易日，不计入比较</small></h3>
+
+    <details class="source"><summary>行情来源、缺失日期与校验值</summary>
+    <p>DEMO · 合成行情，非真实历史收益 · 2024-01-02 至 2026-12-11</p>
+    <p>固定名单：00001、00002、00003、00005、00388、00669、00700、00762、00883、00941、00992、01299</p>
+    <p>股票代码和交易日只用于确定模拟场景。所有价格和成交量均为程序生成。</p>
+
+    <p>行情校验值与 V6.1 一致。</p>
+    <p>SHA-256：<code>5d9e6d0dc2faa0c6d9483e3cae54b16636da93fd7f990c48625e14e793aa93cf</code></p></details>
+    <p>各层仅与上一层比较。胜平负看本层相对上一层的费后收益差，展开可核对双方表现。</p>
+    <details class="step"><summary><span class="line">
+    <span><small>选股排序</small><b>L1 − L0</b></span>
+    <span><small>可比窗 / 全部窗</small><b>9 / 9</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">2 胜 · 4 平 · 3 负
+    <small>现金平局 1 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L0 原版</th><th scope="col">L1 选股排序</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>3 / 9</td><td>3 / 9</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 9</td><td>0 / 9</td></tr><tr><th scope="row">最差回撤</th>
+      <td>2.09%</td><td>2.22%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>2 / 9</td><td>2 / 9</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>市场状态</small><b>L2 − L1</b></span>
+    <span><small>可比窗 / 全部窗</small><b>9 / 9</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">3 胜 · 4 平 · 2 负
+    <small>现金平局 1 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>3 / 9</td><td>3 / 9</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 9</td><td>0 / 9</td></tr><tr><th scope="row">最差回撤</th>
+      <td>2.22%</td><td>2.22%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>2 / 9</td><td>1 / 9</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>策略权重</small><b>L3 − L2</b></span>
+    <span><small>可比窗 / 全部窗</small><b>9 / 9</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="gain">+0.13</span></b></span>
+    <span class="score">6 胜 · 2 平 · 1 负
+    <small>现金平局 1 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>3 / 9</td><td>3 / 9</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 9</td><td>0 / 9</td></tr><tr><th scope="row">最差回撤</th>
+      <td>2.22%</td><td>2.22%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>1 / 9</td><td>3 / 9</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>波动控仓</small><b>L4 − L3</b></span>
+    <span><small>可比窗 / 全部窗</small><b>9 / 9</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">0 胜 · 9 平 · 0 负
+    <small>现金平局 1 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L3 策略权重</th><th scope="col">L4 波动控仓</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>3 / 9</td><td>3 / 9</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 9</td><td>0 / 9</td></tr><tr><th scope="row">最差回撤</th>
+      <td>2.22%</td><td>2.22%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>3 / 9</td><td>3 / 9</td></tr></tbody></table></details>
+    <h4>逐窗费后收益率 <small>C 等权、D 盈富基金 02800 只作参照，不参与胜负。</small></h4>
+    <details class="window"><summary>
+    <span class="line">
+      <span class="dates">2024-05-16 至 2024-08-09<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-0.89%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-1.45%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="loss">-0.56</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+2.83%</span></b></span><span><small>D 02800</small><b><span class="gain">+1.25%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2024-08-12。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-890.35</span></td><td><span class="loss">-1,453.24</span></td><td><span class="loss">-1,453.24</span></td><td><span class="loss">-1,453.24</span></td><td><span class="loss">-1,453.24</span></td><td><span class="gain">+2,825.57</span></td><td><span class="gain">+1,248.44</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-0.89%</span></td><td><span class="loss">-1.45%</span></td><td><span class="loss">-1.45%</span></td><td><span class="loss">-1.45%</span></td><td><span class="loss">-1.45%</span></td><td><span class="gain">+2.83%</span></td><td><span class="gain">+1.25%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>1.78%</td><td>2.22%</td><td>2.22%</td><td>2.22%</td><td>2.22%</td><td>5.22%</td><td>4.70%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>13.31%</td><td>13.28%</td><td>13.28%</td><td>13.28%</td><td>13.28%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>212.99%</td><td>265.63%</td><td>265.63%</td><td>265.63%</td><td>265.63%</td><td>202.83%</td><td>201.25%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>18</td><td>20</td><td>20</td><td>20</td><td>20</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>212.99</td><td>265.63</td><td>265.63</td><td>265.63</td><td>265.63</td><td>202.83</td><td>201.25</td></tr><tr><th scope="row">滑点</th>
+        <td>106.49</td><td>132.82</td><td>132.82</td><td>132.82</td><td>132.82</td><td>101.42</td><td>100.63</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-1.21%</span></td><td><span class="loss">-1.85%</span></td><td><span class="loss">-1.85%</span></td><td><span class="loss">-1.85%</span></td><td><span class="loss">-1.85%</span></td><td><span class="gain">+2.52%</span></td><td><span class="gain">+0.95%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00669</td><td>00669</td><td>00669</td><td>00669</td><td>00669</td><td>00002</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+472.11</span></td><td><span class="gain">+471.98</span></td><td><span class="gain">+471.98</span></td><td><span class="gain">+471.98</span></td><td><span class="gain">+471.98</span></td><td><span class="gain">+1,543.89</span></td><td><span class="gain">+1,248.44</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-1,362.46</span></td><td><span class="loss">-1,925.23</span></td><td><span class="loss">-1,925.23</span></td><td><span class="loss">-1,925.23</span></td><td><span class="loss">-1,925.23</span></td><td><span class="gain">+1,281.68</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>7.44</td><td>5.96</td><td>5.96</td><td>5.96</td><td>5.96</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2024-08-08</td><td>2024-08-08</td><td>2024-08-08</td><td>2024-08-08</td><td>2024-08-08</td><td>2024-08-08</td><td>2024-08-08</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td></tr><tr><th scope="row">清算日</th>
+        <td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-12</td><td>2024-08-12</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2024-08-19 至 2024-11-14<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+0.44%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+1.06%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+0.62</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+4.32%</span></b></span><span><small>D 02800</small><b><span class="gain">+1.62%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2024-11-15。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+438.79</span></td><td><span class="gain">+1,056.93</span></td><td><span class="gain">+583.33</span></td><td><span class="gain">+793.99</span></td><td><span class="gain">+1,056.93</span></td><td><span class="gain">+4,318.89</span></td><td><span class="gain">+1,616.27</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+0.44%</span></td><td><span class="gain">+1.06%</span></td><td><span class="gain">+0.58%</span></td><td><span class="gain">+0.79%</span></td><td><span class="gain">+1.06%</span></td><td><span class="gain">+4.32%</span></td><td><span class="gain">+1.62%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>1.80%</td><td>1.30%</td><td>1.76%</td><td>1.55%</td><td>1.30%</td><td>3.11%</td><td>3.59%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>24.30%</td><td>21.48%</td><td>24.27%</td><td>23.71%</td><td>21.48%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>775.92%</td><td>700.48%</td><td>803.49%</td><td>769.73%</td><td>700.48%</td><td>204.33%</td><td>201.62%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>54</td><td>54</td><td>55</td><td>55</td><td>54</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>775.92</td><td>700.48</td><td>803.49</td><td>769.73</td><td>700.48</td><td>204.32</td><td>201.62</td></tr><tr><th scope="row">滑点</th>
+        <td>387.96</td><td>350.24</td><td>401.74</td><td>384.86</td><td>350.24</td><td>102.16</td><td>100.81</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-0.73%</span></td><td><span class="gain">+0.0031%</span></td><td><span class="loss">-0.62%</span></td><td><span class="loss">-0.36%</span></td><td><span class="gain">+0.0031%</span></td><td><span class="gain">+4.01%</span></td><td><span class="gain">+1.31%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00992</td><td>00992</td><td>00992</td><td>00992</td><td>00992</td><td>00992</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+907.67</span></td><td><span class="gain">+869.94</span></td><td><span class="gain">+907.36</span></td><td><span class="gain">+907.36</span></td><td><span class="gain">+869.94</span></td><td><span class="gain">+2,038.92</span></td><td><span class="gain">+1,616.27</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-468.88</span></td><td><span class="gain">+186.99</span></td><td><span class="loss">-324.02</span></td><td><span class="loss">-113.37</span></td><td><span class="gain">+186.99</span></td><td><span class="gain">+2,279.98</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>3.75</td><td>3.69</td><td>3.63</td><td>3.70</td><td>3.69</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>75.93%</td><td>72.82%</td><td>73.42%</td><td>72.24%</td><td>72.82%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2024-11-13</td><td>2024-11-13</td><td>2024-11-13</td><td>2024-11-13</td><td>2024-11-13</td><td>2024-11-13</td><td>2024-11-13</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2024-11-14</td><td>2024-11-14</td><td>2024-11-14</td><td>2024-11-14</td><td>2024-11-14</td><td>2024-11-14</td><td>2024-11-14</td></tr><tr><th scope="row">清算日</th>
+        <td>2024-11-15</td><td>2024-11-15</td><td>2024-11-15</td><td>2024-11-15</td><td>2024-11-15</td><td>2024-11-15</td><td>2024-11-15</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2024-11-22 至 2025-02-21<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-2.09%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-0.99%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+1.09</span></b></span>
+      <span><small>C 等权</small><b><span class="loss">-0.79%</span></b></span><span><small>D 02800</small><b><span class="gain">+3.91%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L4 跑赢 L0，仍亏损。</span></summary>
+    <p>共同估值截止 2025-02-24。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-2,085.07</span></td><td><span class="loss">-991.54</span></td><td><span class="loss">-2,080.52</span></td><td><span class="loss">-1,358.03</span></td><td><span class="loss">-991.54</span></td><td><span class="loss">-790.16</span></td><td><span class="gain">+3,906.29</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-2.09%</span></td><td><span class="loss">-0.99%</span></td><td><span class="loss">-2.08%</span></td><td><span class="loss">-1.36%</span></td><td><span class="loss">-0.99%</span></td><td><span class="loss">-0.79%</span></td><td><span class="gain">+3.91%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>2.09%</td><td>0.99%</td><td>2.08%</td><td>1.36%</td><td>0.99%</td><td>4.97%</td><td>4.55%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>11.02%</td><td>5.17%</td><td>11.03%</td><td>7.41%</td><td>5.17%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>252.76%</td><td>116.17%</td><td>251.43%</td><td>170.65%</td><td>116.17%</td><td>199.21%</td><td>203.91%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>30</td><td>24</td><td>29</td><td>24</td><td>24</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>252.76</td><td>116.17</td><td>251.43</td><td>170.65</td><td>116.17</td><td>199.21</td><td>203.91</td></tr><tr><th scope="row">滑点</th>
+        <td>126.38</td><td>58.08</td><td>125.72</td><td>85.32</td><td>58.08</td><td>99.60</td><td>101.96</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-2.46%</span></td><td><span class="loss">-1.17%</span></td><td><span class="loss">-2.45%</span></td><td><span class="loss">-1.61%</span></td><td><span class="loss">-1.17%</span></td><td><span class="loss">-1.09%</span></td><td><span class="gain">+3.60%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00388</td><td>00883</td><td>00883</td><td>00883</td><td>00883</td><td>00941</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+4.48</span></td><td><span class="gain">+2.89</span></td><td><span class="loss">-6.04</span></td><td><span class="loss">-2.32</span></td><td><span class="gain">+2.89</span></td><td><span class="gain">+1,326.43</span></td><td><span class="gain">+3,906.29</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-2,089.55</span></td><td><span class="loss">-994.43</span></td><td><span class="loss">-2,074.48</span></td><td><span class="loss">-1,355.71</span></td><td><span class="loss">-994.43</span></td><td><span class="loss">-2,116.59</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>5.19</td><td>5.32</td><td>5.22</td><td>5.18</td><td>5.32</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>21.72%</td><td>23.29%</td><td>21.29%</td><td>15.76%</td><td>23.29%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2025-02-20</td><td>2025-02-20</td><td>2025-02-20</td><td>2025-02-20</td><td>2025-02-20</td><td>2025-02-20</td><td>2025-02-20</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2025-02-21</td><td>2025-02-21</td><td>2025-02-21</td><td>2025-02-21</td><td>2025-02-21</td><td>2025-02-21</td><td>2025-02-21</td></tr><tr><th scope="row">清算日</th>
+        <td>2025-02-24</td><td>2025-02-24</td><td>2025-02-24</td><td>2025-02-24</td><td>2025-02-24</td><td>2025-02-24</td><td>2025-02-24</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2025-03-03 至 2025-05-30<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-0.10%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-0.10%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+0.00080</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+6.02%</span></b></span><span><small>D 02800</small><b><span class="gain">+4.71%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L4 跑赢 L0，仍亏损。</span></summary>
+    <p>共同估值截止 2025-06-02。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-102.51</span></td><td><span class="loss">-101.71</span></td><td><span class="loss">-102.51</span></td><td><span class="loss">-102.51</span></td><td><span class="loss">-101.71</span></td><td><span class="gain">+6,021.48</span></td><td><span class="gain">+4,708.34</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td><td><span class="loss">-0.10%</span></td><td><span class="gain">+6.02%</span></td><td><span class="gain">+4.71%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.22%</td><td>0.22%</td><td>0.22%</td><td>0.22%</td><td>0.22%</td><td>4.00%</td><td>3.31%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>1.66%</td><td>1.64%</td><td>1.66%</td><td>1.66%</td><td>1.64%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>39.79%</td><td>39.48%</td><td>39.79%</td><td>39.79%</td><td>39.48%</td><td>206.03%</td><td>204.72%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>6</td><td>6</td><td>6</td><td>6</td><td>6</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>39.79</td><td>39.48</td><td>39.79</td><td>39.79</td><td>39.48</td><td>206.03</td><td>204.71</td></tr><tr><th scope="row">滑点</th>
+        <td>19.89</td><td>19.74</td><td>19.89</td><td>19.89</td><td>19.74</td><td>103.02</td><td>102.36</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-0.16%</span></td><td><span class="loss">-0.16%</span></td><td><span class="loss">-0.16%</span></td><td><span class="loss">-0.16%</span></td><td><span class="loss">-0.16%</span></td><td><span class="gain">+5.70%</span></td><td><span class="gain">+4.39%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00941</td><td>00941</td><td>00941</td><td>00941</td><td>00941</td><td>00883</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+25.29</span></td><td><span class="gain">+25.09</span></td><td><span class="gain">+25.29</span></td><td><span class="gain">+25.29</span></td><td><span class="gain">+25.09</span></td><td><span class="gain">+1,249.70</span></td><td><span class="gain">+4,708.34</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-127.80</span></td><td><span class="loss">-126.80</span></td><td><span class="loss">-127.80</span></td><td><span class="loss">-127.80</span></td><td><span class="loss">-126.80</span></td><td><span class="gain">+4,771.78</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>5.00</td><td>5.00</td><td>5.00</td><td>5.00</td><td>5.00</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2025-05-29</td><td>2025-05-29</td><td>2025-05-29</td><td>2025-05-29</td><td>2025-05-29</td><td>2025-05-29</td><td>2025-05-29</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td></tr><tr><th scope="row">清算日</th>
+        <td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-06-02</td><td>2025-06-02</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2025-06-09 至 2025-09-01<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-0.14%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-0.55%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="loss">-0.41</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+3.49%</span></b></span><span><small>D 02800</small><b><span class="gain">+1.75%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2025-09-02。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-140.21</span></td><td><span class="loss">-550.87</span></td><td><span class="loss">-828.49</span></td><td><span class="loss">-828.49</span></td><td><span class="loss">-550.87</span></td><td><span class="gain">+3,493.10</span></td><td><span class="gain">+1,752.69</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-0.14%</span></td><td><span class="loss">-0.55%</span></td><td><span class="loss">-0.83%</span></td><td><span class="loss">-0.83%</span></td><td><span class="loss">-0.55%</span></td><td><span class="gain">+3.49%</span></td><td><span class="gain">+1.75%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>1.44%</td><td>1.83%</td><td>1.86%</td><td>1.86%</td><td>1.83%</td><td>1.54%</td><td>1.59%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>17.29%</td><td>17.16%</td><td>17.27%</td><td>17.27%</td><td>17.16%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>573.87%</td><td>563.53%</td><td>572.04%</td><td>572.04%</td><td>563.53%</td><td>203.50%</td><td>201.76%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>40</td><td>39</td><td>39</td><td>39</td><td>39</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>573.87</td><td>563.53</td><td>572.04</td><td>572.04</td><td>563.53</td><td>203.50</td><td>201.75</td></tr><tr><th scope="row">滑点</th>
+        <td>286.93</td><td>281.76</td><td>286.02</td><td>286.02</td><td>281.76</td><td>101.75</td><td>100.88</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-1.00%</span></td><td><span class="loss">-1.39%</span></td><td><span class="loss">-1.68%</span></td><td><span class="loss">-1.68%</span></td><td><span class="loss">-1.39%</span></td><td><span class="gain">+3.18%</span></td><td><span class="gain">+1.45%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>01299</td><td>01299</td><td>01299</td><td>01299</td><td>01299</td><td>00003</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+504.46</span></td><td><span class="gain">+542.41</span></td><td><span class="gain">+541.35</span></td><td><span class="gain">+541.35</span></td><td><span class="gain">+542.41</span></td><td><span class="gain">+1,949.17</span></td><td><span class="gain">+1,752.69</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-644.67</span></td><td><span class="loss">-1,093.28</span></td><td><span class="loss">-1,369.84</span></td><td><span class="loss">-1,369.84</span></td><td><span class="loss">-1,093.28</span></td><td><span class="gain">+1,543.93</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>3.62</td><td>3.65</td><td>3.61</td><td>3.61</td><td>3.65</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>53.99%</td><td>52.22%</td><td>54.02%</td><td>54.02%</td><td>52.22%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2025-08-29</td><td>2025-08-29</td><td>2025-08-29</td><td>2025-08-29</td><td>2025-08-29</td><td>2025-08-29</td><td>2025-08-29</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2025-09-01</td><td>2025-09-01</td><td>2025-09-01</td><td>2025-09-01</td><td>2025-09-01</td><td>2025-09-01</td><td>2025-09-01</td></tr><tr><th scope="row">清算日</th>
+        <td>2025-09-02</td><td>2025-09-02</td><td>2025-09-02</td><td>2025-09-02</td><td>2025-09-02</td><td>2025-09-02</td><td>2025-09-02</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2025-09-09 至 2025-12-04<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-1.19%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-1.08%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+0.11</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+0.73%</span></b></span><span><small>D 02800</small><b><span class="gain">+2.89%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L4 跑赢 L0，仍亏损。</span></summary>
+    <p>共同估值截止 2025-12-05。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-1,187.71</span></td><td><span class="loss">-1,078.64</span></td><td><span class="loss">-1,862.57</span></td><td><span class="loss">-1,207.36</span></td><td><span class="loss">-1,078.64</span></td><td><span class="gain">+726.25</span></td><td><span class="gain">+2,894.55</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-1.19%</span></td><td><span class="loss">-1.08%</span></td><td><span class="loss">-1.86%</span></td><td><span class="loss">-1.21%</span></td><td><span class="loss">-1.08%</span></td><td><span class="gain">+0.73%</span></td><td><span class="gain">+2.89%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>1.19%</td><td>1.08%</td><td>1.86%</td><td>1.21%</td><td>1.08%</td><td>2.31%</td><td>2.79%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>12.20%</td><td>6.06%</td><td>12.20%</td><td>8.03%</td><td>6.06%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>235.75%</td><td>121.29%</td><td>257.32%</td><td>158.31%</td><td>121.29%</td><td>200.73%</td><td>202.90%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>23</td><td>18</td><td>21</td><td>18</td><td>18</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>235.75</td><td>121.29</td><td>257.32</td><td>158.31</td><td>121.29</td><td>200.73</td><td>202.90</td></tr><tr><th scope="row">滑点</th>
+        <td>117.87</td><td>60.65</td><td>128.66</td><td>79.15</td><td>60.65</td><td>100.36</td><td>101.45</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-1.54%</span></td><td><span class="loss">-1.26%</span></td><td><span class="loss">-2.25%</span></td><td><span class="loss">-1.44%</span></td><td><span class="loss">-1.26%</span></td><td><span class="gain">+0.42%</span></td><td><span class="gain">+2.59%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00992</td><td>00992</td><td>00992</td><td>00992</td><td>00992</td><td>00762</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+261.36</span></td><td><span class="gain">+123.45</span></td><td><span class="gain">+259.15</span></td><td><span class="gain">+291.92</span></td><td><span class="gain">+123.45</span></td><td><span class="gain">+2,230.56</span></td><td><span class="gain">+2,894.55</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-1,449.06</span></td><td><span class="loss">-1,202.09</span></td><td><span class="loss">-2,121.72</span></td><td><span class="loss">-1,499.28</span></td><td><span class="loss">-1,202.09</span></td><td><span class="loss">-1,504.31</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>6.17</td><td>5.95</td><td>5.63</td><td>6.03</td><td>5.95</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>18.95%</td><td>0.00%</td><td>17.28%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2025-12-03</td><td>2025-12-03</td><td>2025-12-03</td><td>2025-12-03</td><td>2025-12-03</td><td>2025-12-03</td><td>2025-12-03</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td></tr><tr><th scope="row">清算日</th>
+        <td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-05</td><td>2025-12-05</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2025-12-12 至 2026-03-13<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+2.26%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+1.00%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="loss">-1.26</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+8.21%</span></b></span><span><small>D 02800</small><b><span class="gain">+10.30%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2026-03-16。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+2,262.73</span></td><td><span class="gain">+1,002.58</span></td><td><span class="gain">+2,262.73</span></td><td><span class="gain">+1,994.61</span></td><td><span class="gain">+1,002.58</span></td><td><span class="gain">+8,213.62</span></td><td><span class="gain">+10,303.15</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+2.26%</span></td><td><span class="gain">+1.00%</span></td><td><span class="gain">+2.26%</span></td><td><span class="gain">+1.99%</span></td><td><span class="gain">+1.00%</span></td><td><span class="gain">+8.21%</span></td><td><span class="gain">+10.30%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.53%</td><td>0.26%</td><td>0.53%</td><td>0.53%</td><td>0.26%</td><td>2.71%</td><td>2.01%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>14.81%</td><td>7.04%</td><td>14.81%</td><td>12.74%</td><td>7.04%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>349.76%</td><td>168.40%</td><td>349.76%</td><td>298.54%</td><td>168.40%</td><td>208.23%</td><td>210.32%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>23</td><td>21</td><td>23</td><td>21</td><td>21</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>349.76</td><td>168.40</td><td>349.76</td><td>298.54</td><td>168.40</td><td>208.22</td><td>210.31</td></tr><tr><th scope="row">滑点</th>
+        <td>174.88</td><td>84.20</td><td>174.88</td><td>149.27</td><td>84.20</td><td>104.11</td><td>105.16</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="gain">+1.73%</span></td><td><span class="gain">+0.75%</span></td><td><span class="gain">+1.73%</span></td><td><span class="gain">+1.54%</span></td><td><span class="gain">+0.75%</span></td><td><span class="gain">+7.89%</span></td><td><span class="gain">+9.97%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00762</td><td>00762</td><td>00762</td><td>00762</td><td>00762</td><td>00388</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+1,470.70</span></td><td><span class="gain">+660.15</span></td><td><span class="gain">+1,470.70</span></td><td><span class="gain">+1,322.15</span></td><td><span class="gain">+660.15</span></td><td><span class="gain">+2,915.95</span></td><td><span class="gain">+10,303.15</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="gain">+792.03</span></td><td><span class="gain">+342.43</span></td><td><span class="gain">+792.03</span></td><td><span class="gain">+672.46</span></td><td><span class="gain">+342.43</span></td><td><span class="gain">+5,297.67</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>5.15</td><td>5.04</td><td>5.15</td><td>5.18</td><td>5.04</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>15.96%</td><td>27.97%</td><td>15.96%</td><td>18.35%</td><td>27.97%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2026-03-13</td><td>2026-03-13</td><td>2026-03-13</td><td>2026-03-13</td><td>2026-03-13</td><td>2026-03-13</td><td>2026-03-13</td></tr><tr><th scope="row">清算日</th>
+        <td>2026-03-16</td><td>2026-03-16</td><td>2026-03-16</td><td>2026-03-16</td><td>2026-03-16</td><td>2026-03-16</td><td>2026-03-16</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2026-03-23 至 2026-06-22<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+1.71%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+0.52%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="loss">-1.18</span></b></span>
+      <span><small>C 等权</small><b><span class="loss">-4.28%</span></b></span><span><small>D 02800</small><b><span class="loss">-3.26%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2026-06-23。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+1,708.29</span></td><td><span class="gain">+524.26</span></td><td><span class="gain">+1,708.29</span></td><td><span class="gain">+123.68</span></td><td><span class="gain">+524.26</span></td><td><span class="loss">-4,277.30</span></td><td><span class="loss">-3,263.60</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+1.71%</span></td><td><span class="gain">+0.52%</span></td><td><span class="gain">+1.71%</span></td><td><span class="gain">+0.12%</span></td><td><span class="gain">+0.52%</span></td><td><span class="loss">-4.28%</span></td><td><span class="loss">-3.26%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.91%</td><td>1.17%</td><td>0.91%</td><td>1.21%</td><td>1.17%</td><td>5.85%</td><td>7.32%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>20.59%</td><td>16.04%</td><td>20.59%</td><td>17.50%</td><td>16.04%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>169.19%</td><td>200.99%</td><td>169.19%</td><td>234.63%</td><td>200.99%</td><td>195.72%</td><td>196.73%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>16</td><td>24</td><td>16</td><td>36</td><td>24</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>169.19</td><td>200.99</td><td>169.19</td><td>234.63</td><td>200.99</td><td>195.72</td><td>196.73</td></tr><tr><th scope="row">滑点</th>
+        <td>84.60</td><td>100.49</td><td>84.60</td><td>117.32</td><td>100.49</td><td>97.86</td><td>98.37</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="gain">+1.45%</span></td><td><span class="gain">+0.22%</span></td><td><span class="gain">+1.45%</span></td><td><span class="loss">-0.23%</span></td><td><span class="gain">+0.22%</span></td><td><span class="loss">-4.56%</span></td><td><span class="loss">-3.55%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00001</td><td>01299</td><td>00001</td><td>01299</td><td>01299</td><td>00700</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+660.49</span></td><td><span class="gain">+650.33</span></td><td><span class="gain">+660.49</span></td><td><span class="gain">+658.97</span></td><td><span class="gain">+650.33</span></td><td><span class="gain">+822.56</span></td><td><span class="loss">-3,263.60</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="gain">+1,047.80</span></td><td><span class="loss">-126.07</span></td><td><span class="gain">+1,047.80</span></td><td><span class="loss">-535.28</span></td><td><span class="loss">-126.07</span></td><td><span class="loss">-5,099.86</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>14.44</td><td>9.49</td><td>14.44</td><td>8.86</td><td>9.49</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.06%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2026-06-18</td><td>2026-06-18</td><td>2026-06-18</td><td>2026-06-18</td><td>2026-06-18</td><td>2026-06-18</td><td>2026-06-18</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td></tr><tr><th scope="row">清算日</th>
+        <td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-23</td><td>2026-06-23</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2026-06-30 至 2026-09-22<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="">0.00%</span></b></span><span><small>L4 完整版</small><b><span class="">0.00%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="">0.00</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+4.25%</span></b></span><span><small>D 02800</small><b><span class="gain">+3.41%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L0 与 L4 双方均未成交，全现金持平。</span></summary>
+    <p>共同估值截止 2026-09-23。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="gain">+4,245.52</span></td><td><span class="gain">+3,409.35</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+4.25%</span></td><td><span class="gain">+3.41%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>4.07%</td><td>4.67%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>204.25%</td><td>203.41%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>24</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>204.25</td><td>203.41</td></tr><tr><th scope="row">滑点</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>102.13</td><td>101.71</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+3.93%</span></td><td><span class="gain">+3.10%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>01299</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+1,972.21</span></td><td><span class="gain">+3,409.35</span></td></tr><tr><th scope="row">其余合计</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+2,273.31</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2026-09-21</td><td>2026-09-21</td><td>2026-09-21</td><td>2026-09-21</td><td>2026-09-21</td><td>2026-09-21</td><td>2026-09-21</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td></tr><tr><th scope="row">清算日</th>
+        <td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-23</td><td>2026-09-23</td></tr></tbody>
+    </table></div><div class="idle"><b>零成交原因</b> · 按普通调仓日统计，每日只计一项。
+    <p><b>L0 原版</b>：高风险 3 次，无正权重 9 次</p><p><b>L4 波动控仓</b>：高风险 3 次，无正权重 9 次</p></div></details>
+  </article><article class="pool">
+    <h3>24 只股票 · 逐层对照 <small>尾部余 51 个交易日，不计入比较</small></h3>
+
+    <details class="source"><summary>行情来源、缺失日期与校验值</summary>
+    <p>DEMO · 合成行情，非真实历史收益 · 2024-01-02 至 2026-12-11</p>
+    <p>固定名单：00001、00002、00003、00005、00388、00669、00700、00762、00883、00941、00992、01299、00006、00011、00012、00016、00017、00019、00027、00066、00101、00175、00267、00288</p>
+    <p>股票代码和交易日只用于确定模拟场景。所有价格和成交量均为程序生成。</p>
+
+    <p>行情校验值与 V6.1 一致。</p>
+    <p>SHA-256：<code>e2202d96891990ad91209b2a61e5197f2fd04aabf2e162b963c1c85868970d3b</code></p></details>
+    <p>各层仅与上一层比较。胜平负看本层相对上一层的费后收益差，展开可核对双方表现。</p>
+    <details class="step"><summary><span class="line">
+    <span><small>选股排序</small><b>L1 − L0</b></span>
+    <span><small>可比窗 / 全部窗</small><b>9 / 9</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">3 胜 · 2 平 · 4 负
+    <small>现金平局 1 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L0 原版</th><th scope="col">L1 选股排序</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="gain">+0.66%</span></td><td><span class="gain">+1.33%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>6 / 9</td><td>7 / 9</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 9</td><td>0 / 9</td></tr><tr><th scope="row">最差回撤</th>
+      <td>3.18%</td><td>3.22%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>5 / 9</td><td>7 / 9</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>市场状态</small><b>L2 − L1</b></span>
+    <span><small>可比窗 / 全部窗</small><b>9 / 9</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">4 胜 · 4 平 · 1 负
+    <small>现金平局 1 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="gain">+1.33%</span></td><td><span class="gain">+1.57%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>7 / 9</td><td>7 / 9</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 9</td><td>0 / 9</td></tr><tr><th scope="row">最差回撤</th>
+      <td>3.22%</td><td>3.22%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>7 / 9</td><td>7 / 9</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>策略权重</small><b>L3 − L2</b></span>
+    <span><small>可比窗 / 全部窗</small><b>9 / 9</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="loss">-0.05</span></b></span>
+    <span class="score">3 胜 · 1 平 · 5 负
+    <small>现金平局 1 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="gain">+1.57%</span></td><td><span class="gain">+1.52%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>7 / 9</td><td>7 / 9</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 9</td><td>0 / 9</td></tr><tr><th scope="row">最差回撤</th>
+      <td>3.22%</td><td>2.79%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>7 / 9</td><td>7 / 9</td></tr></tbody></table></details><details class="step"><summary><span class="line">
+    <span><small>波动控仓</small><b>L4 − L3</b></span>
+    <span><small>可比窗 / 全部窗</small><b>9 / 9</b></span>
+    <span><small>差中位数 · 百分点</small><b><span class="">0.00</span></b></span>
+    <span class="score">0 胜 · 9 平 · 0 负
+    <small>现金平局 1 窗</small></span><span class="toggle">指标</span></span></summary>
+    <table class="metrics"><thead><tr><th scope="col">同窗对比</th>
+    <th scope="col">L3 策略权重</th><th scope="col">L4 波动控仓</th></tr></thead>
+    <tbody><tr><th scope="row">费后收益中位数</th>
+      <td><span class="gain">+1.52%</span></td><td><span class="gain">+1.52%</span></td></tr><tr><th scope="row">费后盈利</th>
+      <td>7 / 9</td><td>7 / 9</td></tr><tr><th scope="row">结算达标</th>
+      <td>0 / 9</td><td>0 / 9</td></tr><tr><th scope="row">最差回撤</th>
+      <td>2.79%</td><td>2.79%</td></tr><tr><th scope="row">双倍成本盈利</th>
+      <td>7 / 9</td><td>7 / 9</td></tr></tbody></table></details>
+    <h4>逐窗费后收益率 <small>C 等权、D 盈富基金 02800 只作参照，不参与胜负。</small></h4>
+    <details class="window"><summary>
+    <span class="line">
+      <span class="dates">2024-05-16 至 2024-08-09<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+0.66%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+0.50%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="loss">-0.16</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+2.54%</span></b></span><span><small>D 02800</small><b><span class="gain">+1.25%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2024-08-12。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+659.29</span></td><td><span class="gain">+503.19</span></td><td><span class="gain">+659.29</span></td><td><span class="gain">+460.28</span></td><td><span class="gain">+503.19</span></td><td><span class="gain">+2,544.68</span></td><td><span class="gain">+1,248.44</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+0.66%</span></td><td><span class="gain">+0.50%</span></td><td><span class="gain">+0.66%</span></td><td><span class="gain">+0.46%</span></td><td><span class="gain">+0.50%</span></td><td><span class="gain">+2.54%</span></td><td><span class="gain">+1.25%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.70%</td><td>0.44%</td><td>0.70%</td><td>0.67%</td><td>0.44%</td><td>5.19%</td><td>4.70%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>8.36%</td><td>5.03%</td><td>8.36%</td><td>6.69%</td><td>5.03%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>201.28%</td><td>120.82%</td><td>201.28%</td><td>160.95%</td><td>120.82%</td><td>202.55%</td><td>201.25%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>14</td><td>14</td><td>14</td><td>14</td><td>14</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>201.28</td><td>120.82</td><td>201.28</td><td>160.95</td><td>120.82</td><td>202.55</td><td>201.25</td></tr><tr><th scope="row">滑点</th>
+        <td>100.64</td><td>60.41</td><td>100.64</td><td>80.48</td><td>60.41</td><td>101.27</td><td>100.63</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="gain">+0.36%</span></td><td><span class="gain">+0.32%</span></td><td><span class="gain">+0.36%</span></td><td><span class="gain">+0.22%</span></td><td><span class="gain">+0.32%</span></td><td><span class="gain">+2.24%</span></td><td><span class="gain">+0.95%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00267</td><td>00669</td><td>00267</td><td>00669</td><td>00669</td><td>00066</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+654.55</span></td><td><span class="gain">+521.17</span></td><td><span class="gain">+654.55</span></td><td><span class="gain">+521.17</span></td><td><span class="gain">+521.17</span></td><td><span class="gain">+901.46</span></td><td><span class="gain">+1,248.44</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="gain">+4.74</span></td><td><span class="loss">-17.98</span></td><td><span class="gain">+4.74</span></td><td><span class="loss">-60.89</span></td><td><span class="loss">-17.98</span></td><td><span class="gain">+1,643.22</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>5.00</td><td>5.00</td><td>5.00</td><td>5.00</td><td>5.00</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2024-08-08</td><td>2024-08-08</td><td>2024-08-08</td><td>2024-08-08</td><td>2024-08-08</td><td>2024-08-08</td><td>2024-08-08</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td></tr><tr><th scope="row">清算日</th>
+        <td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-09</td><td>2024-08-12</td><td>2024-08-12</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2024-08-19 至 2024-11-14<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+2.72%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+2.53%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="loss">-0.19</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+2.66%</span></b></span><span><small>D 02800</small><b><span class="gain">+1.62%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2024-11-15。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+2,718.44</span></td><td><span class="gain">+2,528.92</span></td><td><span class="gain">+2,880.94</span></td><td><span class="gain">+2,880.94</span></td><td><span class="gain">+2,528.92</span></td><td><span class="gain">+2,658.09</span></td><td><span class="gain">+1,616.27</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+2.72%</span></td><td><span class="gain">+2.53%</span></td><td><span class="gain">+2.88%</span></td><td><span class="gain">+2.88%</span></td><td><span class="gain">+2.53%</span></td><td><span class="gain">+2.66%</span></td><td><span class="gain">+1.62%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>1.12%</td><td>1.18%</td><td>1.12%</td><td>1.12%</td><td>1.18%</td><td>4.12%</td><td>3.59%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>24.23%</td><td>26.04%</td><td>24.25%</td><td>24.25%</td><td>26.04%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>553.41%</td><td>569.89%</td><td>554.40%</td><td>554.40%</td><td>569.89%</td><td>202.66%</td><td>201.62%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>40</td><td>45</td><td>40</td><td>40</td><td>45</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>553.41</td><td>569.89</td><td>554.40</td><td>554.40</td><td>569.89</td><td>202.66</td><td>201.62</td></tr><tr><th scope="row">滑点</th>
+        <td>276.71</td><td>284.94</td><td>277.20</td><td>277.20</td><td>284.94</td><td>101.33</td><td>100.81</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="gain">+1.88%</span></td><td><span class="gain">+1.67%</span></td><td><span class="gain">+2.04%</span></td><td><span class="gain">+2.04%</span></td><td><span class="gain">+1.67%</span></td><td><span class="gain">+2.35%</span></td><td><span class="gain">+1.31%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00992</td><td>00992</td><td>00992</td><td>00992</td><td>00992</td><td>00017</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+949.42</span></td><td><span class="gain">+929.58</span></td><td><span class="gain">+952.18</span></td><td><span class="gain">+952.18</span></td><td><span class="gain">+929.58</span></td><td><span class="gain">+1,068.59</span></td><td><span class="gain">+1,616.27</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="gain">+1,769.02</span></td><td><span class="gain">+1,599.35</span></td><td><span class="gain">+1,928.77</span></td><td><span class="gain">+1,928.77</span></td><td><span class="gain">+1,599.35</span></td><td><span class="gain">+1,589.49</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>5.29</td><td>5.53</td><td>5.29</td><td>5.29</td><td>5.53</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>51.24%</td><td>47.97%</td><td>51.26%</td><td>51.26%</td><td>47.97%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2024-11-13</td><td>2024-11-13</td><td>2024-11-13</td><td>2024-11-13</td><td>2024-11-13</td><td>2024-11-13</td><td>2024-11-13</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2024-11-14</td><td>2024-11-14</td><td>2024-11-14</td><td>2024-11-14</td><td>2024-11-14</td><td>2024-11-14</td><td>2024-11-14</td></tr><tr><th scope="row">清算日</th>
+        <td>2024-11-15</td><td>2024-11-15</td><td>2024-11-15</td><td>2024-11-15</td><td>2024-11-15</td><td>2024-11-15</td><td>2024-11-15</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2024-11-22 至 2025-02-21<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-3.18%</span></b></span><span><small>L4 完整版</small><b><span class="loss">-2.79%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+0.38</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+0.29%</span></b></span><span><small>D 02800</small><b><span class="gain">+3.91%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L4 跑赢 L0，仍亏损。</span></summary>
+    <p>共同估值截止 2025-02-24。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-3,175.43</span></td><td><span class="loss">-2,791.77</span></td><td><span class="loss">-3,220.98</span></td><td><span class="loss">-3,220.98</span></td><td><span class="loss">-2,791.77</span></td><td><span class="gain">+291.72</span></td><td><span class="gain">+3,906.29</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-3.18%</span></td><td><span class="loss">-2.79%</span></td><td><span class="loss">-3.22%</span></td><td><span class="loss">-3.22%</span></td><td><span class="loss">-2.79%</span></td><td><span class="gain">+0.29%</span></td><td><span class="gain">+3.91%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>3.18%</td><td>2.79%</td><td>3.22%</td><td>3.22%</td><td>2.79%</td><td>4.44%</td><td>4.55%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>9.34%</td><td>7.74%</td><td>9.32%</td><td>9.32%</td><td>7.74%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>243.63%</td><td>198.37%</td><td>243.23%</td><td>243.23%</td><td>198.37%</td><td>200.29%</td><td>203.91%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>20</td><td>20</td><td>20</td><td>20</td><td>20</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>243.63</td><td>198.37</td><td>243.24</td><td>243.24</td><td>198.37</td><td>200.29</td><td>203.91</td></tr><tr><th scope="row">滑点</th>
+        <td>121.82</td><td>99.19</td><td>121.62</td><td>121.62</td><td>99.19</td><td>100.15</td><td>101.96</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-3.54%</span></td><td><span class="loss">-3.09%</span></td><td><span class="loss">-3.58%</span></td><td><span class="loss">-3.58%</span></td><td><span class="loss">-3.09%</span></td><td><span class="loss">-0.01%</span></td><td><span class="gain">+3.60%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00883</td><td>00883</td><td>00883</td><td>00883</td><td>00883</td><td>00175</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+0.65</span></td><td><span class="gain">+0.63</span></td><td><span class="gain">+0.65</span></td><td><span class="gain">+0.65</span></td><td><span class="gain">+0.63</span></td><td><span class="gain">+873.98</span></td><td><span class="gain">+3,906.29</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-3,176.07</span></td><td><span class="loss">-2,792.40</span></td><td><span class="loss">-3,221.62</span></td><td><span class="loss">-3,221.62</span></td><td><span class="loss">-2,792.40</span></td><td><span class="loss">-582.26</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>4.52</td><td>4.61</td><td>4.52</td><td>4.52</td><td>4.61</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>47.86%</td><td>38.50%</td><td>47.93%</td><td>47.93%</td><td>38.50%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2025-02-20</td><td>2025-02-20</td><td>2025-02-20</td><td>2025-02-20</td><td>2025-02-20</td><td>2025-02-20</td><td>2025-02-20</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2025-02-21</td><td>2025-02-21</td><td>2025-02-21</td><td>2025-02-21</td><td>2025-02-21</td><td>2025-02-21</td><td>2025-02-21</td></tr><tr><th scope="row">清算日</th>
+        <td>2025-02-24</td><td>2025-02-24</td><td>2025-02-24</td><td>2025-02-24</td><td>2025-02-24</td><td>2025-02-24</td><td>2025-02-24</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2025-03-03 至 2025-05-30<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="">0.00%</span></b></span><span><small>L4 完整版</small><b><span class="">0.00%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="">0.00</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+4.17%</span></b></span><span><small>D 02800</small><b><span class="gain">+4.71%</span></b></span>
+      <span class="toggle">账本</span>
+    </span><span class="warning">L0 与 L4 双方均未成交，全现金持平。</span></summary>
+    <p>共同估值截止 2025-06-02。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="">0.00</span></td><td><span class="gain">+4,165.70</span></td><td><span class="gain">+4,708.34</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+4.17%</span></td><td><span class="gain">+4.71%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>4.21%</td><td>3.31%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>204.17%</td><td>204.72%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>204.17</td><td>204.71</td></tr><tr><th scope="row">滑点</th>
+        <td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>102.09</td><td>102.36</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="">0.00%</span></td><td><span class="gain">+3.85%</span></td><td><span class="gain">+4.39%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>00006</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+655.63</span></td><td><span class="gain">+4,708.34</span></td></tr><tr><th scope="row">其余合计</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="gain">+3,510.07</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2025-05-29</td><td>2025-05-29</td><td>2025-05-29</td><td>2025-05-29</td><td>2025-05-29</td><td>2025-05-29</td><td>2025-05-29</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td></tr><tr><th scope="row">清算日</th>
+        <td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-05-30</td><td>2025-06-02</td><td>2025-06-02</td></tr></tbody>
+    </table></div><div class="idle"><b>零成交原因</b> · 按普通调仓日统计，每日只计一项。
+    <p><b>L0 原版</b>：高风险 2 次，无正权重 9 次，无过线预测 1 次</p><p><b>L4 波动控仓</b>：高风险 2 次，无正权重 9 次，无过线预测 1 次</p></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2025-06-09 至 2025-09-01<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="loss">-0.12%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+0.32%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+0.44</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+3.58%</span></b></span><span><small>D 02800</small><b><span class="gain">+1.75%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2025-09-02。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="loss">-116.17</span></td><td><span class="gain">+323.81</span></td><td><span class="gain">+517.44</span></td><td><span class="gain">+517.44</span></td><td><span class="gain">+323.81</span></td><td><span class="gain">+3,581.74</span></td><td><span class="gain">+1,752.69</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="loss">-0.12%</span></td><td><span class="gain">+0.32%</span></td><td><span class="gain">+0.52%</span></td><td><span class="gain">+0.52%</span></td><td><span class="gain">+0.32%</span></td><td><span class="gain">+3.58%</span></td><td><span class="gain">+1.75%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.93%</td><td>0.62%</td><td>0.66%</td><td>0.66%</td><td>0.62%</td><td>1.78%</td><td>1.59%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>10.59%</td><td>7.23%</td><td>10.64%</td><td>10.64%</td><td>7.23%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>291.57%</td><td>211.22%</td><td>292.90%</td><td>292.90%</td><td>211.22%</td><td>203.59%</td><td>201.76%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>27</td><td>21</td><td>27</td><td>27</td><td>21</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>291.57</td><td>211.22</td><td>292.90</td><td>292.90</td><td>211.22</td><td>203.59</td><td>201.75</td></tr><tr><th scope="row">滑点</th>
+        <td>145.78</td><td>105.61</td><td>146.45</td><td>146.45</td><td>105.61</td><td>101.79</td><td>100.88</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-0.55%</span></td><td><span class="gain">+0.01%</span></td><td><span class="gain">+0.08%</span></td><td><span class="gain">+0.08%</span></td><td><span class="gain">+0.01%</span></td><td><span class="gain">+3.27%</span></td><td><span class="gain">+1.45%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00016</td><td>00016</td><td>00016</td><td>00016</td><td>00016</td><td>00003</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+408.00</span></td><td><span class="gain">+256.71</span></td><td><span class="gain">+409.10</span></td><td><span class="gain">+409.10</span></td><td><span class="gain">+256.71</span></td><td><span class="gain">+974.58</span></td><td><span class="gain">+1,752.69</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-524.17</span></td><td><span class="gain">+67.09</span></td><td><span class="gain">+108.34</span></td><td><span class="gain">+108.34</span></td><td><span class="gain">+67.09</span></td><td><span class="gain">+2,607.15</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>4.36</td><td>4.11</td><td>4.36</td><td>4.36</td><td>4.11</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>54.94%</td><td>63.94%</td><td>54.89%</td><td>54.89%</td><td>63.94%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2025-08-29</td><td>2025-08-29</td><td>2025-08-29</td><td>2025-08-29</td><td>2025-08-29</td><td>2025-08-29</td><td>2025-08-29</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2025-09-01</td><td>2025-09-01</td><td>2025-09-01</td><td>2025-09-01</td><td>2025-09-01</td><td>2025-09-01</td><td>2025-09-01</td></tr><tr><th scope="row">清算日</th>
+        <td>2025-09-02</td><td>2025-09-02</td><td>2025-09-02</td><td>2025-09-02</td><td>2025-09-02</td><td>2025-09-02</td><td>2025-09-02</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2025-09-09 至 2025-12-04<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+1.86%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+2.86%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+1.00</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+0.13%</span></b></span><span><small>D 02800</small><b><span class="gain">+2.89%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2025-12-05。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+1,855.33</span></td><td><span class="gain">+2,856.43</span></td><td><span class="gain">+1,785.78</span></td><td><span class="gain">+2,830.59</span></td><td><span class="gain">+2,856.43</span></td><td><span class="gain">+129.56</span></td><td><span class="gain">+2,894.55</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+1.86%</span></td><td><span class="gain">+2.86%</span></td><td><span class="gain">+1.79%</span></td><td><span class="gain">+2.83%</span></td><td><span class="gain">+2.86%</span></td><td><span class="gain">+0.13%</span></td><td><span class="gain">+2.89%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>1.29%</td><td>1.16%</td><td>1.71%</td><td>1.17%</td><td>1.16%</td><td>2.27%</td><td>2.79%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>28.40%</td><td>22.96%</td><td>28.42%</td><td>23.85%</td><td>22.96%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>609.17%</td><td>518.09%</td><td>660.99%</td><td>531.65%</td><td>518.09%</td><td>200.13%</td><td>202.90%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>44</td><td>47</td><td>47</td><td>47</td><td>47</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>609.16</td><td>518.09</td><td>660.99</td><td>531.64</td><td>518.09</td><td>200.13</td><td>202.90</td></tr><tr><th scope="row">滑点</th>
+        <td>304.58</td><td>259.05</td><td>330.49</td><td>265.82</td><td>259.05</td><td>100.07</td><td>101.45</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="gain">+0.93%</span></td><td><span class="gain">+2.07%</span></td><td><span class="gain">+0.78%</span></td><td><span class="gain">+2.02%</span></td><td><span class="gain">+2.07%</span></td><td><span class="loss">-0.17%</span></td><td><span class="gain">+2.59%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00762</td><td>00762</td><td>00762</td><td>00762</td><td>00762</td><td>00762</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+1,402.34</span></td><td><span class="gain">+1,414.28</span></td><td><span class="gain">+1,401.38</span></td><td><span class="gain">+1,415.42</span></td><td><span class="gain">+1,414.28</span></td><td><span class="gain">+1,115.28</span></td><td><span class="gain">+2,894.55</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="gain">+452.99</span></td><td><span class="gain">+1,442.14</span></td><td><span class="gain">+384.39</span></td><td><span class="gain">+1,415.17</span></td><td><span class="gain">+1,442.14</span></td><td><span class="loss">-985.72</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>5.58</td><td>5.33</td><td>5.13</td><td>5.40</td><td>5.33</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>43.04%</td><td>37.17%</td><td>39.59%</td><td>35.64%</td><td>37.17%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2025-12-03</td><td>2025-12-03</td><td>2025-12-03</td><td>2025-12-03</td><td>2025-12-03</td><td>2025-12-03</td><td>2025-12-03</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td><td>2025-12-04</td></tr><tr><th scope="row">清算日</th>
+        <td>2025-12-05</td><td>2025-12-05</td><td>2025-12-05</td><td>2025-12-05</td><td>2025-12-05</td><td>2025-12-05</td><td>2025-12-05</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2025-12-12 至 2026-03-13<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+6.59%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+6.42%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="loss">-0.18</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+10.96%</span></b></span><span><small>D 02800</small><b><span class="gain">+10.30%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2026-03-16。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+6,594.56</span></td><td><span class="gain">+6,417.02</span></td><td><span class="gain">+6,181.60</span></td><td><span class="gain">+6,904.62</span></td><td><span class="gain">+6,417.02</span></td><td><span class="gain">+10,963.96</span></td><td><span class="gain">+10,303.15</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+6.59%</span></td><td><span class="gain">+6.42%</span></td><td><span class="gain">+6.18%</span></td><td><span class="gain">+6.90%</span></td><td><span class="gain">+6.42%</span></td><td><span class="gain">+10.96%</span></td><td><span class="gain">+10.30%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.88%</td><td>1.20%</td><td>1.36%</td><td>1.20%</td><td>1.20%</td><td>1.83%</td><td>2.01%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>34.50%</td><td>31.08%</td><td>32.76%</td><td>32.86%</td><td>31.08%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>468.21%</td><td>316.15%</td><td>329.18%</td><td>373.07%</td><td>316.15%</td><td>210.98%</td><td>210.32%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>49</td><td>42</td><td>41</td><td>46</td><td>42</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>468.20</td><td>316.15</td><td>329.17</td><td>373.06</td><td>316.15</td><td>210.98</td><td>210.31</td></tr><tr><th scope="row">滑点</th>
+        <td>234.10</td><td>158.07</td><td>164.59</td><td>186.53</td><td>158.07</td><td>105.49</td><td>105.16</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="gain">+5.87%</span></td><td><span class="gain">+5.93%</span></td><td><span class="gain">+5.67%</span></td><td><span class="gain">+6.33%</span></td><td><span class="gain">+5.93%</span></td><td><span class="gain">+10.63%</span></td><td><span class="gain">+9.97%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00388</td><td>00388</td><td>00388</td><td>00388</td><td>00388</td><td>00388</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+1,868.67</span></td><td><span class="gain">+1,863.75</span></td><td><span class="gain">+1,874.39</span></td><td><span class="gain">+1,863.75</span></td><td><span class="gain">+1,863.75</span></td><td><span class="gain">+1,457.98</span></td><td><span class="gain">+10,303.15</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="gain">+4,725.89</span></td><td><span class="gain">+4,553.26</span></td><td><span class="gain">+4,307.21</span></td><td><span class="gain">+5,040.86</span></td><td><span class="gain">+4,553.26</span></td><td><span class="gain">+9,505.98</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>8.92</td><td>11.84</td><td>11.97</td><td>10.63</td><td>11.84</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>12.19%</td><td>0.00%</td><td>0.00%</td><td>15.41%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2026-03-13</td><td>2026-03-13</td><td>2026-03-13</td><td>2026-03-13</td><td>2026-03-13</td><td>2026-03-13</td><td>2026-03-13</td></tr><tr><th scope="row">清算日</th>
+        <td>2026-03-16</td><td>2026-03-16</td><td>2026-03-16</td><td>2026-03-16</td><td>2026-03-16</td><td>2026-03-16</td><td>2026-03-16</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2026-03-23 至 2026-06-22<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+0.25%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+1.52%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="gain">+1.27</span></b></span>
+      <span><small>C 等权</small><b><span class="loss">-5.34%</span></b></span><span><small>D 02800</small><b><span class="loss">-3.26%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2026-06-23。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+252.96</span></td><td><span class="gain">+1,521.26</span></td><td><span class="gain">+1,332.80</span></td><td><span class="gain">+1,569.90</span></td><td><span class="gain">+1,521.26</span></td><td><span class="loss">-5,342.37</span></td><td><span class="loss">-3,263.60</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+0.25%</span></td><td><span class="gain">+1.52%</span></td><td><span class="gain">+1.33%</span></td><td><span class="gain">+1.57%</span></td><td><span class="gain">+1.52%</span></td><td><span class="loss">-5.34%</span></td><td><span class="loss">-3.26%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>1.73%</td><td>0.75%</td><td>0.90%</td><td>0.75%</td><td>0.75%</td><td>7.02%</td><td>7.32%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>33.06%</td><td>25.37%</td><td>33.11%</td><td>26.51%</td><td>25.37%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>486.43%</td><td>386.05%</td><td>514.90%</td><td>411.09%</td><td>386.05%</td><td>194.65%</td><td>196.73%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>69</td><td>69</td><td>64</td><td>69</td><td>69</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>486.43</td><td>386.05</td><td>514.90</td><td>411.09</td><td>386.05</td><td>194.65</td><td>196.73</td></tr><tr><th scope="row">滑点</th>
+        <td>243.21</td><td>193.03</td><td>257.45</td><td>205.55</td><td>193.03</td><td>97.32</td><td>98.37</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="loss">-0.47%</span></td><td><span class="gain">+0.94%</span></td><td><span class="gain">+0.56%</span></td><td><span class="gain">+0.95%</span></td><td><span class="gain">+0.94%</span></td><td><span class="loss">-5.63%</span></td><td><span class="loss">-3.55%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00006</td><td>00006</td><td>00006</td><td>00006</td><td>00006</td><td>00006</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+699.78</span></td><td><span class="gain">+1,041.30</span></td><td><span class="gain">+1,278.04</span></td><td><span class="gain">+1,075.12</span></td><td><span class="gain">+1,041.30</span></td><td><span class="gain">+657.01</span></td><td><span class="loss">-3,263.60</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="loss">-446.82</span></td><td><span class="gain">+479.96</span></td><td><span class="gain">+54.76</span></td><td><span class="gain">+494.78</span></td><td><span class="gain">+479.96</span></td><td><span class="loss">-5,999.37</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>8.10</td><td>7.86</td><td>7.68</td><td>7.72</td><td>7.86</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>24.72%</td><td>24.86%</td><td>23.65%</td><td>22.55%</td><td>24.86%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2026-06-18</td><td>2026-06-18</td><td>2026-06-18</td><td>2026-06-18</td><td>2026-06-18</td><td>2026-06-18</td><td>2026-06-18</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td><td>2026-06-22</td></tr><tr><th scope="row">清算日</th>
+        <td>2026-06-23</td><td>2026-06-23</td><td>2026-06-23</td><td>2026-06-23</td><td>2026-06-23</td><td>2026-06-23</td><td>2026-06-23</td></tr></tbody>
+    </table></div></details><details class="window"><summary>
+    <span class="line">
+      <span class="dates">2026-06-30 至 2026-09-22<small>60 个决策交易日</small></span>
+      <span><small>L0 原版</small><b><span class="gain">+1.91%</span></b></span><span><small>L4 完整版</small><b><span class="gain">+1.79%</span></b></span>
+      <span><small>差 · 百分点</small><b><span class="loss">-0.12</span></b></span>
+      <span><small>C 等权</small><b><span class="gain">+3.76%</span></b></span><span><small>D 02800</small><b><span class="gain">+3.41%</span></b></span>
+      <span class="toggle">账本</span>
+    </span></summary>
+    <p>共同估值截止 2026-09-23。未清算或缺价的数值只供描述，个股贡献为组合盈亏拆分。</p>
+    <p class="hint">左右滑动表格可查看其余各组。</p>
+    <div class="ledger" role="region" aria-label="各组账本" tabindex="0">
+    <table><thead><tr><th scope="col">金额单位：港元</th>
+      <th scope="col">L0 原版</th><th scope="col">L4 波动控仓</th><th scope="col">L1 选股排序</th><th scope="col">L2 市场状态</th><th scope="col">L3 策略权重</th><th scope="col">C 等权</th><th scope="col">D 02800</th></tr></thead>
+      <tbody><tr><th scope="row">结算与信号</th>
+        <td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td><td>已清算</td></tr><tr><th scope="row">有效信号日</th>
+        <td>59</td><td>59</td><td>59</td><td>59</td><td>59</td><td>—</td><td>—</td></tr><tr><th scope="row">成交或估值缺口</th>
+        <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">费后盈亏</th>
+        <td><span class="gain">+1,911.14</span></td><td><span class="gain">+1,792.99</span></td><td><span class="gain">+1,780.16</span></td><td><span class="gain">+1,908.56</span></td><td><span class="gain">+1,792.99</span></td><td><span class="gain">+3,756.87</span></td><td><span class="gain">+3,409.35</span></td></tr><tr><th scope="row">费后收益率</th>
+        <td><span class="gain">+1.91%</span></td><td><span class="gain">+1.79%</span></td><td><span class="gain">+1.78%</span></td><td><span class="gain">+1.91%</span></td><td><span class="gain">+1.79%</span></td><td><span class="gain">+3.76%</span></td><td><span class="gain">+3.41%</span></td></tr><tr><th scope="row">最大回撤</th>
+        <td>0.76%</td><td>0.76%</td><td>0.76%</td><td>0.76%</td><td>0.76%</td><td>5.20%</td><td>4.67%</td></tr><tr><th scope="row">平均风险敞口</th>
+        <td>20.08%</td><td>18.58%</td><td>20.07%</td><td>18.87%</td><td>18.58%</td><td>98.33%</td><td>98.33%</td></tr><tr><th scope="row">累计换手率</th>
+        <td>785.45%</td><td>676.22%</td><td>784.52%</td><td>710.73%</td><td>676.22%</td><td>203.76%</td><td>203.41%</td></tr><tr><th scope="row">成交笔数</th>
+        <td>53</td><td>51</td><td>51</td><td>51</td><td>51</td><td>48</td><td>2</td></tr><tr><th scope="row">交易费</th>
+        <td>785.45</td><td>676.21</td><td>784.51</td><td>710.73</td><td>676.21</td><td>203.76</td><td>203.41</td></tr><tr><th scope="row">滑点</th>
+        <td>392.73</td><td>338.11</td><td>392.26</td><td>355.37</td><td>338.11</td><td>101.88</td><td>101.71</td></tr><tr><th scope="row">双倍成本收益率</th>
+        <td><span class="gain">+0.73%</span></td><td><span class="gain">+0.78%</span></td><td><span class="gain">+0.61%</span></td><td><span class="gain">+0.84%</span></td><td><span class="gain">+0.78%</span></td><td><span class="gain">+3.45%</span></td><td><span class="gain">+3.10%</span></td></tr><tr><th scope="row">贡献最大个股</th>
+        <td>00288</td><td>00175</td><td>00288</td><td>00175</td><td>00175</td><td>01299</td><td>02800</td></tr><tr><th scope="row">该股贡献</th>
+        <td><span class="gain">+665.57</span></td><td><span class="gain">+607.16</span></td><td><span class="gain">+665.11</span></td><td><span class="gain">+607.16</span></td><td><span class="gain">+607.16</span></td><td><span class="gain">+986.11</span></td><td><span class="gain">+3,409.35</span></td></tr><tr><th scope="row">其余合计</th>
+        <td><span class="gain">+1,245.57</span></td><td><span class="gain">+1,185.83</span></td><td><span class="gain">+1,115.05</span></td><td><span class="gain">+1,301.40</span></td><td><span class="gain">+1,185.83</span></td><td><span class="gain">+2,770.76</span></td><td><span class="">0.00</span></td></tr><tr><th scope="row">平均持有日数</th>
+        <td>3.08</td><td>3.31</td><td>3.08</td><td>3.20</td><td>3.31</td><td>59.00</td><td>59.00</td></tr><tr><th scope="row">不足 5 日卖出占比</th>
+        <td>66.05%</td><td>60.55%</td><td>66.01%</td><td>62.46%</td><td>60.55%</td><td>0.00%</td><td>0.00%</td></tr><tr><th scope="row">退出原因</th>
+        <td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td><td>到期</td></tr><tr><th scope="row">触发依据收盘日</th>
+        <td>2026-09-21</td><td>2026-09-21</td><td>2026-09-21</td><td>2026-09-21</td><td>2026-09-21</td><td>2026-09-21</td><td>2026-09-21</td></tr><tr><th scope="row">退出决策日</th>
+        <td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td><td>2026-09-22</td></tr><tr><th scope="row">清算日</th>
+        <td>2026-09-23</td><td>2026-09-23</td><td>2026-09-23</td><td>2026-09-23</td><td>2026-09-23</td><td>2026-09-23</td><td>2026-09-23</td></tr></tbody>
+    </table></div></details>
+  </article>
+  </section>
+  <footer>
+    <h2>模拟口径与局限</h2>
+    <p>每期前 90 个交易日预热，随后每窗 60 个决策交易日，另留 5 日结算，窗口不重叠。每组每窗独立起算 100,000.00 港元，不复利。</p>
+    <p>每边交易费 10 个基点，滑点 5 个基点。账本列出逐笔模拟成交累计的费用与滑点。采用分数股，不含分红。</p>
+    <p>从首日开始每五个交易日调仓，每日风控。依据前一日收盘信息决策，新单最早于下一交易日开盘成交。止盈目标 8.00%，亏损线 10.00%，触线后撤单并等待可信开盘退出，到期只退出。触线不等于结算达标。</p>
+    <p>以固定的现代股票名单回看，存在选样偏差，时间留出不等于真实前瞻。只用本地量化预测，未调用大模型，不据此自动晋级。历史表现不代表未来收益。</p>
+  </footer>
+</main>
+</body>
+</html>

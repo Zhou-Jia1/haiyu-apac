@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="在本机管理自主选股的模拟账户，核对每日决策、成交与退出结果。">
+    <title>模拟托管 · 海隅亚太交易台</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/css/decision.css">
+    <link rel="stylesheet" href="/css/desks.css">
+    <script defer src="/js/decision/shell.js"></script>
+    <script defer src="/js/decision/account.js"></script>
+    <script defer src="/js/decision/record.js"></script>
+    <script defer src="/js/autopilot.js"></script>
+  </head>
+  <body data-hy-zone="layers">
+    <a href="#desk" class="desk-skip">跳至账户操作</a>
+    <main id="desk" tabindex="-1">
+      <div class="desk-head">
+        <h1>模拟托管</h1>
+        <nav class="desk-nav" aria-label="模拟账户与执行方式">
+          <a href="/autopilot.html" aria-current="page">自主选股</a>
+          <a href="/workbench.html#mandates" data-feature="goal-mandate-v1" hidden>独立名单目标</a>
+          <a href="/workbench.html#sim">决策驾驶舱</a>
+          <a href="/workbench.html#shadow" data-feature="shadow-desk-v1" hidden>影子盘</a>
+          <a href="/profit.html" data-feature="adaptive-profit-lab-v1" hidden>收益验证</a>
+        </nav>
+      </div>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <div id="autopilot" aria-busy="true"><p>正在读取本机账户…</p></div>
+      <noscript>请启用 JavaScript 以读取本机模拟账本。</noscript>
+    </main>
+  </body>
+</html>

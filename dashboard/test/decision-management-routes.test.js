@@ -1,0 +1,53 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+const { start } = require('../server');
+
+test('management HTTP routes require session/CSRF/CAS and preserve append-only research', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'management-http-'));
+  const system = await start({ port: 0, dataMode: 'demo', dataRoot: dir, legacy: false, warmBridge: false });
+  t.after(async () => { await system.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const base = `http://127.0.0.1:${system.server.address().port}`;
+  assert.equal((await fetch(base + '/api/decision/manage/plans')).status, 401);
+  const home = await fetch(base);
+  const cookie = home.headers.get('set-cookie').split(';')[0];
+  const csrf = (await (await fetch(base + '/api/decision/session', { headers: { Cookie: cookie, Referer: base + '/' } })).json()).data.csrfToken;
+  const headers = { Cookie: cookie, Origin: base, 'Content-Type': 'application/json', 'X-CSRF-Token': csrf };
+  async function request(url, body, entity, extra = {}, method = body ? 'POST' : 'GET') {
+    const response = await fetch(base + url, { method, headers: { ...headers, 'Idempotency-Key': crypto.randomUUID(), ...(entity ? { 'If-Match': `W/"${entity.id}:${entity.version}"` } : {}), ...extra }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    return { status: response.status, body: await response.json() };
+  }
+  const policy = await request('/api/decision/manage/risk-policy?mode=cn');
+  assert.equal(policy.status, 200);
+  const current = policy.body.data.policy;
+  assert.equal((await request('/api/decision/manage/risk-policy', { mode: 'cn', policy: current.policy, reason: 'HTTP 研究配置' }, current, { 'X-CSRF-Token': '' })).status, 403);
+  assert.equal((await request('/api/decision/manage/risk-policy', { mode: 'cn', policy: current.policy, reason: 'HTTP 研究配置' })).status, 409);
+  const saved = await request('/api/decision/manage/risk-policy', { mode: 'cn', policy: current.policy, reason: 'HTTP 研究配置' }, current);
+  assert.equal(saved.status, 201);
+  assert.equal(saved.body.data.policy.version, current.version + 1);
+  const unsupported = await request('/api/decision/manage/risk-policy', { mode: 'cn', policy: current.policy, reason: '拒绝伪造', actor: 'admin' }, saved.body.data.policy);
+  assert.equal(unsupported.status, 400);
+  const ev = system.ledger.registerEvidence({ idempotencyKey: 'route-evidence', mode: 'cn', evidenceType: 'RESEARCH', sourceKind: 'MODEL', sourceRef: 'test-analysis', title: 'HTTP 库测试', qualityStatus: 'AI_UNVERIFIED', coverageBps: 10000, capturedAt: Date.now() });
+  assert.equal((await request('/api/decision/manage/evidence?q=HTTP')).body.data.items[0].qualityStatus, 'AI_UNVERIFIED');
+  const detail = await request(`/api/decision/manage/evidence/${ev.id}`);
+  const revoked = await request(`/api/decision/manage/evidence/${ev.id}/revoke`, { reason: '人工撤销来源' }, detail.body.data.evidence);
+  assert.equal(revoked.status, 200);
+  assert.equal(revoked.body.data.evidence.state, 'REVOKED');
+  assert.equal((await request('/api/decision/manage/plans?archived=all')).status, 200);
+  assert.equal((await request('/api/decision/manage/plans?status=UNKNOWN')).status, 400);
+  assert.equal((await request('/api/decision/manage/evidence?limit=10000')).status, 400);
+  assert.equal((await request('/api/workbench/watchlist', { mode: 'cn', symbol: '600000' })).status, 201);
+  const watch = (await request('/api/workbench/watchlist')).body.data.items[0];
+  const updated = await request('/api/workbench/watchlist/cn/600000', { groupName: '现金流研究', tags: ['跟踪'], notes: 'HTTP 备注' }, watch, {}, 'PUT');
+  assert.equal(updated.status, 200);
+  assert.equal((await request('/api/workbench/watchlist?q=HTTP')).body.data.items[0].notes, 'HTTP 备注');
+  assert.equal((await request('/api/workbench/watchlist/cn/600000', { notes: '陈旧编辑' }, watch, {}, 'PUT')).status, 409);
+  assert.equal((await request('/api/workbench/watchlist/cn/600000', undefined, updated.body.data.item, {}, 'DELETE')).status, 200);
+  assert.equal((await request('/api/workbench/watchlist')).body.data.items.length, 0);
+  await request('/api/workbench/watchlist', { mode: 'cn', symbol: '600000' });
+  assert.equal((await request('/api/workbench/watchlist')).body.data.items[0].notes, 'HTTP 备注');
+});

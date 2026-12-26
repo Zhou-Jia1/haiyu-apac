@@ -1,0 +1,30 @@
+.v5-desk { margin-block: 1rem; padding: 1rem; border: 1px solid var(--line); border-inline-start: 3px solid var(--teal); border-radius: 5px; background: var(--bg); }
+.v5-desk header, .v5-row, .v5-actions { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; }
+.v5-desk header, .v5-row { justify-content:space-between; }
+.v5-kicker, .v5-task-meta, .v5-snapshot dd { font-family:var(--mono); overflow-wrap:anywhere; }
+.v5-kicker { color:var(--teal); letter-spacing:.05em; }
+.v5-body { margin-top:.8rem; border-top:1px solid var(--line); min-width:0; overflow-wrap:anywhere; }
+.v5-body > h4, .v5-body details, .v5-snapshot, .v5-body > h3, .v5-body > .v5-actions, .v5-body > .v5-table, .v5-evidence { margin-block:.8rem .35rem; }
+.v5-body h4, .v5-snapshot h4 { font-size:.89rem; font-weight:600; }
+.v5-body summary { color:var(--blue); cursor:pointer; padding-block:.3rem; }
+.v5-body summary:focus-visible { outline:2px solid var(--teal); }
+.v5-body ul:not(.v5-rows) { margin-block:.25rem; padding-inline-start:1.25rem; }
+.v5-rows { list-style:none; padding:0; margin:0; }
+.v5-row { border-bottom:1px solid var(--line); padding:.43rem 0; }
+.v5-row > div { flex:1 1 12rem; min-width:0; }
+.v5-row small, .v5-task-meta, .v5-form small { display:block; color:var(--muted); }
+.v5-note, .v5-caution { margin-block:.6rem; }
+.v5-caution { color:var(--amber); }
+.v5-thesis { white-space:pre-line; }
+.v5-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr)); gap:.5rem; padding:.6rem .25rem; align-items:end; }
+.v5-form label { display:grid; gap:.2rem; }
+.v5-form small, .v5-form[data-research="ai"] label { grid-column:1/-1; }
+.v5-form .v5-check { display:flex; align-items:baseline; gap:.45rem; }
+.v5-check input { width:auto; min-height:0; }
+.v5-form button { justify-self:start; }
+.v5-table { max-height:18rem; overflow:auto; }
+.v5-table caption { color:var(--muted); text-align:left; }
+.v5-table td, .v5-table th { white-space:nowrap; }
+.v5-body pre { overflow:auto; max-height:19rem; }
+.v5-evidence { border:1px solid var(--teal); padding:.75rem; }
+@media(max-width:480px) { .v5-desk { padding:.65rem; } .v5-form { grid-template-columns: minmax(0,1fr); } }

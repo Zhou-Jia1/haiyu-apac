@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apac-mcp-stack"
+version = "0.1.0"
+description = "APAC market-data, news-filings, and report MCP servers."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+  "feedparser>=6.0.11,<7",
+  "httpx>=0.28.0,<1",
+  "mcp[cli]>=1.9.4,<2",
+  "python-dotenv>=1.0.1,<2",
+]
+
+[project.scripts]
+market-data-mcp = "apac_mcp.market_data.server:main"
+news-filings-mcp = "apac_mcp.news_filings.server:main"
+report-mcp = "apac_mcp.report.server:main"
+ops-mcp = "apac_mcp.ops.server:main"
+apac-mcp-smoke = "apac_mcp.smoke:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
