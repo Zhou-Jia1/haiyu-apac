@@ -1,76 +1,53 @@
 # 海隅 · Haiyu APAC
 
-本地运行的亚太股票研究与模拟交易工作台。用同一份行情对照策略，沿着调仓计划、模拟成交、费用和持仓变化，核对某一轮为什么赚或亏。
+**[English](README.en.md) · [在线演示](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/) · [Windows x64 免安装版](https://github.com/Zhou-Jia1/haiyu-apac/releases/download/v6.4.1/Haiyu-APAC-6.4.1-windows-x64.zip) · [全部下载与校验](https://github.com/Zhou-Jia1/haiyu-apac/releases/tag/v6.4.1)**
 
-**Local-first stock research & paper trading.** Explore synthetic market data, compare strategies and inspect order-level attribution. No brokerage connection, real trading or model credentials are required for the demo.
+[![Community checks](https://github.com/Zhou-Jia1/haiyu-apac/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Zhou-Jia1/haiyu-apac/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Zhou-Jia1/haiyu-apac)](https://github.com/Zhou-Jia1/haiyu-apac/releases/tag/v6.4.1)
+[![ISC](https://img.shields.io/badge/license-ISC-365580.svg)](LICENSE)
 
-[离线研究页](dashboard/public/fusion-offline.html) · [实验与数据口径](docs/research.md) · [贡献指南](CONTRIBUTING.md) · [安全与隐私](SECURITY.md) · [ISC](LICENSE)
+用同一份行情对照选股和买卖时机，再把收益拆回每一笔成交。海隅是本地运行的亚太股票研究与模拟交易工作台，含 Python MCP 工具、Node.js 研究引擎和 SQLite 模拟账本。
 
-## 先看一轮交易
+*Local-first APAC equity research and paper trading. [Explore the interactive archive](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/) or [read the English developer guide](docs/en/README.md).*
 
-下载源码并解压，在本机浏览器直接打开 `dashboard/public/fusion-offline.html`。无需安装依赖。GitHub 文件预览只显示源代码。选择 **研究终端 → 24 只 → 亏损 → 2019-03-21**，打开逐笔明细，搜索 `00941`，对照信号日、成交日、买卖价和成本。切到缺口筛选，观察报价不完整的窗口如何被排除。
+[![海隅真实界面：合成行情下的逐窗收益、回撤、交易成本与结算状态](docs/screenshots/overview.png)](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/)
 
-所有示例金额都来自**合成行情**。日期与证券代码用于标识模拟场景，不对应真实价格、个人账本或实际模型表现。目标收益是退出条件，不是承诺。
+> 页面和截图使用**合成行情**。日期与代码是场景标识，不代表真实报价、AI 实绩或未来回报。项目不连接券商；目标收益只是模拟退出条件。
 
-## 运行本地工作台
+## 用一笔亏损试试
 
-建议使用 Node.js 22.14+（22.x）、npm 和 Python 3.12。首次安装需访问软件包仓库。`better-sqlite3` 是原生模块；切换 Node 版本后请重新运行 `npm ci`。从仓库根目录开始，不需要创建 `.env`。
+[打开 2019-03-21 窗口](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/#desk?view=terminal&size=24&filter=loss&start=2019-03-21) · [直接看逐笔成交](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/#desk?view=terminal&size=24&filter=loss&start=2019-03-21&detail=1&group=X) · [查看缺价窗口](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/#desk?view=terminal&size=24&filter=gap&start=2020-07-16)
 
-**Windows PowerShell**
+在「研究终端」选择扩展池 24 和「亏损」，打开第 08 窗的「决策与成交」。这一窗的价格损益为 **−32.77 港元**，交易费和滑点合计 **202.34 港元**，结算后净亏 **235.11 港元**。在买卖配对中点 `00941`，对照计划日与实际模拟开盘成交日。切到「缺口」，你会看到缺报价的窗口被标为不可比，而非零收益。
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
-cd dashboard
-npm ci
-npm start
-```
+[![12 秒实机操作：筛选亏损、切换策略、查看 FIFO 买卖配对与报价缺口](docs/screenshots/walkthrough.gif)](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/#desk?view=terminal&size=24&filter=loss&start=2019-03-21&detail=1&group=X)
 
-如果 `py -3.12` 找不到解释器，且已安装 uv，可改用下面这组命令（从仓库根目录开始）：
+不启动服务器也能验证这组数字。安装 Node.js 22.14+ 后，在源码根目录运行 `node examples/reconcile.js`，用 [对账脚本](examples/reconcile.js) 复算 10 笔成交、5 段先进先出配对和净损益。
 
-```powershell
-uv venv --python 3.12 .venv
-uv pip install --python .venv/Scripts/python.exe -e .
-cd dashboard
-npm ci
-npm start
-```
+## 选择运行方式
 
-**macOS / Linux**
-
-```sh
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -e .
-cd dashboard
-npm ci
-npm start
-```
-
-Windows 安装依赖后也可以双击 `dashboard/start-dashboard.cmd`，它在前台运行相同的只读演示。只在本机访问 [127.0.0.1:3188](http://127.0.0.1:3188/)，按 Ctrl+C 停止。如端口已被占用，换用 `node scripts/preview-fusion.js 3192` 并访问对应端口，不要关闭占用者。
-
-| 想做什么 | 在 `dashboard` 中执行 | 数据和权限 |
+| 我想做什么 | 入口 | 能力与边界 |
 | --- | --- | --- |
-| 浏览工作台、比较研究窗口 | `npm start` | 3188，只读演示，模型和后台调度关闭 |
-| 新建模拟账户、手动推进、查看收益验证 | `npm run paper:demo` | [3191 模拟账户](http://127.0.0.1:3191/autopilot.html) · [收益验证](http://127.0.0.1:3191/profit.html)，可写，模型和后台调度关闭 |
-| 重建示例与离线页 | `npm run samples` | 覆写仓库中的合成产物，不拉取行情 |
-| 查看 V7 研究命令 | `npm run profit:edge -- --help` | 只显示参数，未启动研究 |
-| 检查公开文件、运行测试 | `npm run check:public`、`npm test` | 详见贡献指南，浏览器回归需单独开启 |
+| 先看看研究结果 | [浏览器演示](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/) 或 [单文件 HTML](https://github.com/Zhou-Jia1/haiyu-apac/releases/download/v6.4.1/Haiyu-APAC-6.4.1-offline.html) | 免登录、免安装；浏览 64 个合成窗口，不创建账户 |
+| 用 Windows 运行 | [下载 x64 ZIP](https://github.com/Zhou-Jia1/haiyu-apac/releases/download/v6.4.1/Haiyu-APAC-6.4.1-windows-x64.zip)，全部解压 | 双击 `Start-Haiyu.cmd` 只读研究，或 `Start-Paper.cmd` 创建本地模拟账户 |
+| 修改策略、接入工具 | [源码安装与配置](docs/setup.zh-CN.md) | Node.js 22.x、Python 3.12；可重建示例、运行测试、扩展研究引擎 |
 
-“只读”指禁止账户和交易写操作，服务仍会初始化自己的本地运行文件。两个预览分别使用 `dashboard/output/fusion-preview-3188/` 和 `dashboard/output/autopilot-preview-3191/`。重启同一入口会复用对应目录。请勿将运行目录、会话、报告或密钥提交到 Git。
+便携版已包含运行时，不需要另外安装环境。先核对[校验文件](https://github.com/Zhou-Jia1/haiyu-apac/releases/download/v6.4.1/SHA256SUMS.txt)，解压到可写目录，保留启动窗口，按 Ctrl+C 停止。两种本地预览分别使用 3188、3191 端口，模型调用和自动调度默认关闭。[Windows 使用说明](packaging/windows/START-HERE.md)
 
-## 包含哪些源码
+## 在本机验证一个策略
 
-- `dashboard/server.js`、`dashboard/public/`：本地 HTTP 服务、研究终端、账户与决策视图、模拟交易和复盘页面。
-- `dashboard/lib/`：行情质量检查、研究任务、目标账户、模型适配、独立风控、模拟撮合、FIFO 归因和 V7 费后对照。
-- `src/apac_mcp/`：Python 行情、新闻公告、报告、运维工具与 Bridge。`config/openclaw/` 和 `skills/` 是项目工作流定义。
-- `examples/synthetic/`：由固定种子价格和项目算法生成的报告，不是行情源下载文件。`dashboard/test/` 包含算法、接口、发布与浏览器回归。
+1. 打开 [模拟托管](http://127.0.0.1:3191/autopilot.html)，选择「首次设置账户 → 保存模拟账户」。这只创建一个本地账本。
+2. 选择「收益验证 → 运行历史回放」，查看无 AI 策略、等权持有和市场参照的可比结果。AI 组没有可验证决策时留空。
+3. 切换调仓频率、分层研究或 V7 低换手实验前，先看[实验口径](docs/research.md)。独立窗口和连续结转不能直接混算。
 
-社区版以工作台 6.4.0 为应用版本，V7 是独立的研究模块版本。两者不代表模型版本。保留完整研究代码，不分发真实行情快照、私人研报、账户、模型账本、第三方安装包或旧仓库历史。
+| 本地模拟账户 | 收益验证与四组对照 |
+| --- | --- |
+| [![仅模拟的本地账户，初始授权关闭](docs/screenshots/paper.png)](docs/screenshots/paper.png) | [![收益验证，未提供 AI 证据时不判定 AI 增益](docs/screenshots/profit.png)](docs/screenshots/profit.png) |
 
-## 可选的外部服务
+## 开发入口
 
-普通试用到这里即可。`npm run start:workbench` 是保留的高级启动方式，会读取本地配置，可能启用外部数据或已有任务；它与上述隔离预览不同。`.env.example` 只列出配置项，演示入口不会从中读取模型密钥。
+- [工作台与 API](dashboard/server.js) · [研究与风控](dashboard/lib) · [Python MCP / Bridge](src/apac_mcp) · [固定种子报告](examples/synthetic)
+- [通达信适配范围](docs/tdx-language.md) · [英文研究手册](docs/en/research.md) · [架构与开发实例](docs/en/architecture.md)
+- [贡献与测试](CONTRIBUTING.md) · [安全与隐私](SECURITY.md) · [第三方组件](THIRD_PARTY.md) · [ISC 许可](LICENSE)
 
-融合版的 Responses 适配器只接受固定的服务与模型。发行版只带不可用的示例地址。需要接入时，请使用**独立的非发布副本**：在 `dashboard/lib/astra-responses.js` 指定自有 HTTPS API 根地址和模型 ID，核对兼容性，再从 `dashboard` 运行 Windows 脚本 `.\scripts\set-opencode-go.ps1 -Provider astra`，按隐藏提示保存个人密钥。不要把密钥写入源码。更改该配置后公开检查应失败。
-
-`npm run fusion:live` 使用外部行情和模型；`npm run fusion:auto` 另外开启已授权托管账户的定时模拟检查。两者共用 3189 的私有模拟数据，不能同时启动，可能产生费用。**这里的 live 指数据来源，不是实盘交易。** 不需要外部服务时请保持默认设置。详见 [安全说明](SECURITY.md) 和 [第三方组件](THIRD_PARTY.md)。
+工作台版本为 **6.4.1**，V7 是独立研究模块。外部行情、模型和定时检查均为另行配置的高级功能，可能产生费用。不要公开本地端口、密钥或使用过的工作目录。

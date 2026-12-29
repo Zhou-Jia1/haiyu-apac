@@ -1,6 +1,8 @@
 # 参与开发
 
-按 [README](README.md) 安装到独立工作副本。使用项目根目录的 `.venv` 和 `dashboard/node_modules`，不要复用带有私有配置的目录。修改研究逻辑时请说明信号可用时间、缺价处理、成交规则、费用与对照组。
+[Contributing in English](docs/en/operations.md#contributing)
+
+按 [源码安装指南](docs/setup.zh-CN.md) 安装到独立工作副本。使用项目根目录的 `.venv` 和 `dashboard/node_modules`，不要复用带有私有配置的目录。修改研究逻辑时请说明信号可用时间、缺价处理、成交规则、费用与对照组。
 
 ## 验证
 
@@ -19,7 +21,7 @@ $env:APAC_BROWSER_EXE = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedg
 node --test --test-concurrency=1
 ```
 
-GitHub 检查在 Windows 上安装依赖、从固定种子重建演示、检查产物差异并运行模拟工具和常规测试。浏览器套件仍需按上面的方式在本机单独执行。
+GitHub 检查在 Windows 上安装依赖、从固定种子重建演示、检查产物差异，运行模拟工具、逐笔对账和包含 Edge 浏览器的完整回归。本机 `npm test` 仍需显式启用上述浏览器变量。新增截图必须来自独立的合成环境，检查每一帧，再按文件更新审核摘要。
 
 运行 Python 工具链自检时，从仓库根目录执行，使用可编辑安装以便定位仓库内的配置和工作流：
 

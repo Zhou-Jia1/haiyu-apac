@@ -1,5 +1,7 @@
 # 安全与数据边界
 
+[Security and reporting in English](docs/en/operations.md#reporting-a-security-issue)
+
 本项目用于单机、单用户的研究和模拟交易。预览只监听 `127.0.0.1`。请勿将服务端口映射到公网、共享浏览器会话或把桌面工作台当成多租户服务。只运行你信任并已检查过的代码与数据。
 
 ## 哪些内容必须留在本机

@@ -1,5 +1,13 @@
 # 第三方依赖与数据
 
+## Windows 便携版 / Windows distribution
+
+源码包不包含运行时。独立的 Windows x64 发行包额外包含 Node.js、Python、SQLite 原生模块和启动所需依赖。原组件许可保留在各自目录。详见 [构建与验证](packaging/windows/README.md)。
+
+The ISC license covers this project's own code. The **portable ZIP**, unlike the source archive, also distributes Node.js 22.24.0 (see `runtime/node/LICENSE`), embedded Python 3.13.17 (`runtime/python/LICENSE.txt`), the better-sqlite3 native module and their supporting libraries. Consult license and notice files under `dashboard/node_modules` and `runtime/python/Lib/site-packages` for the terms of each dependency. The version inventories are [package-lock.json](dashboard/package-lock.json) and [the wheel lock](packaging/windows/requirements.txt). Development-only Playwright and a browser are not bundled. No external feed, brokerage or AI service rights are included.
+
+## 源码及第三方数据
+
 [ISC](LICENSE) 对应本仓库的自有代码。依赖由安装者单独获取，具体版本与许可请核对所安装版本的许可文件。源码包不含 `node_modules`、Python 虚拟环境、浏览器或本机服务。
 
 | 直接依赖 | 主要用途 | 锁定包元数据中的许可 |
