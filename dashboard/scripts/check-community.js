@@ -17,6 +17,17 @@ const sensitive = [
 ];
 const assignment = /(?:[\w-]*api[_-]?key|[\w-]*(?:access|api|service)[_-]?token|password|secret)\b['"]?\s*[:=]\s*['"]([A-Za-z0-9._+/@=-]{12,})['"]|\bBearer[ \t]+[A-Za-z0-9._+/=-]{20,}/gi;
 const digest = x => createHash('sha256').update(x).digest('hex');
+// Review each frame from a disposable synthetic session before updating pins.
+const reviewedMedia = Object.freeze({
+  "docs/screenshots/overview.png": "d2d6748b7743dfa3dcf19155949cd82abf0e0e6f3a19578b0db78c804d92d1ee",
+  "docs/screenshots/paper.png": "2a47d059ebf9143d34ddee51d7647c5783c33ed97f12a0a11a8d0865eea60fdc",
+  "docs/screenshots/profit.png": "e7c38a1d3a2e854ef5dff7db72593421536c317d6c06ee74377d3d8e4db258d8",
+  "docs/screenshots/walkthrough.gif": "67bfa1635636915fe18811b81609c505751a763f720b77ecbdbf4878f3a5f48c"
+});
+function isReviewed(name, bytes) {
+  return Object.hasOwn(reviewedMedia, name) && Buffer.isBuffer(bytes) &&
+    bytes.length <= 2 * 1024 * 1024 && digest(bytes) === reviewedMedia[name];
+}
 // Explicit mock literals inherited from the upstream unit tests, scoped by path and digest.
 const testDigests = {
   "dashboard/test/ai-provider.test.js": [
@@ -57,6 +68,7 @@ function inspect(name, text) {
 }
 
 function validName(name) {
+  if (typeof name === 'string' && Object.hasOwn(reviewedMedia, name)) return true;
   if (name === 'packaging/windows/requirements.txt') return true;
   return typeof name === 'string' && /^[\w./-]+$/.test(name) &&
     !name.split('/').some(p => !p || p.endsWith('.') || ['.','..','.git','output','node_modules','data','user-data','.venv','recovery','logs','.cache','dist','build','__pycache__'].includes(p.toLowerCase())) &&
@@ -89,7 +101,12 @@ function check() {
       }
       const stat = fs.statSync(file);
       if (!stat.isFile() || stat.size > 12 * 1024 * 1024) throw Error('unexpected file');
-      const text = new TextDecoder('utf-8',{fatal:true}).decode(fs.readFileSync(file));
+      const bytes = fs.readFileSync(file);
+      if (Object.hasOwn(reviewedMedia, name)) {
+        if (!isReviewed(name, bytes)) problems.push(name+': unreviewed media');
+        continue;
+      }
+      const text = new TextDecoder('utf-8',{fatal:true}).decode(bytes);
       for (const reason of inspect(name, text)) problems.push(name+': '+reason);
     } catch {
       problems.push(name+': missing or invalid');
@@ -103,4 +120,4 @@ if (require.main === module) {
   try { console.log('Community source checks passed: '+check()+' allowlisted files.'); }
   catch (err) { console.error(err.message); process.exitCode=1; }
 }
-module.exports={inspect,validName,check};
+module.exports={inspect,validName,isReviewed,check};

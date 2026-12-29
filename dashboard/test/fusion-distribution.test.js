@@ -8,7 +8,27 @@ const lock=require('../package-lock.json');
 const source=relative=>fs.readFileSync(path.join(__dirname,'..',relative),'utf8');
 
 const manifest = require('../../public-files.json');
-const {validName, inspect} = require('../scripts/check-community');
+const {validName, inspect, isReviewed} = require('../scripts/check-community');
+test('the documented synthetic walkthrough agrees with the FIFO ledger', () => {
+  const { reconcile } = require('../../examples/reconcile');
+  assert.deepEqual(reconcile(), {
+    synthetic: true, fills: 10, fifoLots: 5, grossHKD: -32.77,
+    costsHKD: 202.34, netHKD: -235.11, symbol00941HKD: -295.85
+  });
+});
+test('only the reviewed screenshots and animation can enter the community package', () => {
+  for (const name of ['overview.png', 'paper.png', 'profit.png', 'walkthrough.gif']) {
+    const file = 'docs/screenshots/' + name;
+    const data = fs.readFileSync(path.join(__dirname, '../..', file));
+    assert.equal(validName(file), true);
+    assert.equal(isReviewed(file, data), true);
+    assert.equal(isReviewed(file, Buffer.concat([data, Buffer.from('extra')])), false);
+    assert.equal(validName('docs/unreviewed/' + name), false);
+  }
+  assert.equal(validName('docs/screenshots/private.png'), false);
+  assert.equal(validName('docs/screenshots/new.gif'), false);
+  assert.equal(validName('packaging/windows/other.txt'), false);
+});
 test('community distribution: defaults to an offline demo, live adapters need explicit configuration',()=>{
   assert.equal(pkg.name,lock.name);
   assert.equal(pkg.license,'ISC');
