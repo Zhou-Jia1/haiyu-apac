@@ -57,6 +57,7 @@ function inspect(name, text) {
 }
 
 function validName(name) {
+  if (name === 'packaging/windows/requirements.txt') return true;
   return typeof name === 'string' && /^[\w./-]+$/.test(name) &&
     !name.split('/').some(p => !p || p.endsWith('.') || ['.','..','.git','output','node_modules','data','user-data','.venv','recovery','logs','.cache','dist','build','__pycache__'].includes(p.toLowerCase())) &&
     (/^(?:\.env\.example|\.gitignore|\.gitattributes|\.dockerignore|Dockerfile|LICENSE)$/.test(name) ||
