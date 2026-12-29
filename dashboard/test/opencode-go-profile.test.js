@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { profileEnvironment, shellTimeout } = require('../lib/windows-ai-key');
 const { loadOpenCodeGoProfile } = require('../lib/opencode-go-profile');
 const fakeKey = 'fixture-only-NOT-a-provider-token-123';
 function fixture(t) {
@@ -47,11 +48,14 @@ test('Windows initializer securely prompts, creates and rotates a current-user D
   ].join(';');
   for(const key of [fakeKey,fakeKey+'-rotated']) {
     const res=spawnSync(exe,['-NoProfile','-NoLogo','-NonInteractive','-ExecutionPolicy','Bypass','-Command',ps],
-      {env:{SystemRoot:process.env.SystemRoot,APAC_FIXTURE_INSTALLER:installer},input:key,encoding:'utf8',windowsHide:true});
+      {env:{...profileEnvironment(),APAC_FIXTURE_INSTALLER:installer},input:key,encoding:'utf8',timeout:shellTimeout,windowsHide:true});
     assert.ok(!((res.stdout||'')+(res.stderr||'')).includes(key));
-    assert.equal(res.status,0,'fixture initializer failed');
+    assert.equal(res.status,0,res.error?.code==='ETIMEDOUT'?'fixture initializer timed out':'fixture initializer failed');
     assert.ok(!fs.readFileSync(f.key,'utf8').includes(fakeKey));
-    assert.equal(f.load({APAC_OPENCODE_GO_API_KEY:'another-fake'}).apiKey,key);
+    let profile;
+    try { profile=f.load({APAC_OPENCODE_GO_API_KEY:'another-fake'}); }
+    catch(e) { t.diagnostic('OpenCode round-trip: '+e.profileStage); throw e; }
+    assert.equal(profile.apiKey,key);
   }
   assert.deepEqual(fs.readdirSync(path.dirname(f.key)),['opencode-go.key']);
   // Intact magic and length, but a damaged DPAPI integrity check: even a
@@ -59,5 +63,6 @@ test('Windows initializer securely prompts, creates and rotates a current-user D
   const sealed=fs.readFileSync(f.key,'ascii');
   fs.writeFileSync(f.key,sealed.slice(0,-1)+(sealed.endsWith('0')?'1':'0'));
   assert.throws(()=>f.load({APAC_OPENCODE_GO_API_KEY:'another-fake'}),
-    e=>e.code==='OPENCODE_GO_PROFILE_INVALID' && !e.message.includes(fakeKey) && !e.message.includes('another-fake'));
+    e=>e.code==='OPENCODE_GO_PROFILE_INVALID' && e.profileStage==='unprotect' &&
+      !e.message.includes(fakeKey) && !e.message.includes('another-fake'));
 });
