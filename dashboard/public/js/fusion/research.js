@@ -3,6 +3,7 @@
   const { esc, fmt, pct, signed, money, no, pressed, names, years, icon, ctl,
     action, head, row, grid, fact, rail, top } = window.FusionUI;
   const { isMain, validGroup } = window.FusionModel;
+  const { review } = window.FusionReview;
   const groups = ['X','B','S','T'];
   const refs = ['X','C','D'];
   const regimes = { up:'上行', range:'震荡', down:'下行', highRisk:'风险退出', insufficient:'数据不足' };
@@ -11,7 +12,7 @@
   const historyLabel = id => id === 'earlier' ? 'V6.3 复验' : '旧期诊断';
   const selectedNo = c => c.current ? no(c.pool.windows.indexOf(c.current)) : '—';
   const duration = w => esc(w.start) + ' — ' + esc(w.end);
-  const issue = w => w.issues.length ? w.issues.map(esc).join('；') : '缺少完整的可比记录';
+  const issue = w => Array.isArray(w.issues) && w.issues.length ? w.issues.map(esc).join('；') : '缺少完整的可比记录';
   const num = (n, digits = 0) => fmt(n, digits);
   const note = text => `<div class="note">${text}</div>`;
   const groupNames = () => groups.map(k => names[k]).join('、');
@@ -179,7 +180,12 @@
     if (!c.current) return '';
     if (!c.detail) return loading(c);
     const k = full ? c.state.group : 'X';
-    const rows = c.detail.decisions.slice(0, full ? undefined : 5).map(d => {
+    const decisions = c.detail.decisions;
+    if (!Array.isArray(decisions) || decisions.length !== 12 || decisions.some(d => {
+      const targets = d?.targets?.[k];
+      return !Array.isArray(d?.stopped) || !targets || typeof targets !== 'object' || Array.isArray(targets);
+    })) return note('调仓计划证据不足。');
+    const rows = decisions.slice(0, full ? undefined : 5).map(d => {
       const targets = Object.entries(d.targets[k]);
       const regime = label(regimes, ['T','X'].includes(k) ? d.timingRegime : d.regime);
       const allocation = targets.length ? targets.map(([code,weight]) =>
@@ -237,73 +243,154 @@
       ${c.pool.windows.map((w,i) => `<button class="gapLine" data-start="${esc(w.start)}">
         <span><b>${no(i)}　${esc(w.start)}</b><small>${!isMain(w) ? '主比较缺口' :
           c.stats.common.includes(w) ? '共同可比' : '被动对照缺口'}</small></span>
-        ${w.issues.length ? `<small>${issue(w)}</small>` : ''}</button>`).join('')}`;
+        ${w.issues?.length ? `<small>${issue(w)}</small>` : ''}</button>`).join('')}`;
   }
 
-  function groupGrid(w,k) {
+  function groupGrid(w,k,reviews) {
     const rows = [...groups,'C','D'].map(key => {
-      const g = w.groups[key], valid = validGroup(g);
-      const status = !g ? '无记录' : g.state !== 'SETTLED' ? '未结算' : valid ? '完整' : '证据不足';
+      const g = w.groups[key], checked = reviews[key];
+      const valid = validGroup(g) && (!checked || checked.totals);
+      const status = !g ? '无记录' : g.state !== 'SETTLED' ? '未结算' : valid ? '完整' :
+        checked?.status === 'invalid' ? '核对异常' : '证据不足';
       return row([names[key],valid ? signed(g.returnPct,3) : '—',valid ? pct(g.drawdownPct) : '—',
         num(g?.fillCount),status],key === k ? 'class="selected"' : '');
     });
     return grid(['同窗对照','费后收益','回撤','成交笔数','记录'],rows,'四组策略与两项被动对照');
   }
 
-  function book(g) {
+  function book(g, verified) {
     if (!g) return note('本窗没有该组记录。');
-    const valid = validGroup(g), settled = g.state === 'SETTLED';
-    const trigger = g.trigger, outcome = !settled ? '未结算' : !valid ? '证据不足，未计入比较' :
+    const valid = validGroup(g) && verified, settled = g.state === 'SETTLED';
+    const trigger = g.trigger, outcome = !settled ? '未结算' : !valid ? '结算未经核验' :
       g.returnPct >= 8 ? '结算达标' : '结算未达标';
     const final = valid && Number.isFinite(g.pnl) ? fmt(100000 + g.pnl) : '—';
-    return `<div class="bookTop"><div><small>费后净盈亏 · 港元</small>
-      <div class="num big">${valid ? money(g.pnl) : '—'}</div></div><b class="pill flat">${outcome}</b></div>
+    return `<div class="bookTop"><h3>触发与结算 · 港元</h3><b class="pill flat">${outcome}</b></div>
       <div class="bookSteps"><div><small>${label(reasons,trigger?.reason)} · ${esc(trigger?.day || '—')}</small>
         <b>${fmt(trigger?.nav)}</b><small>触发时净值</small></div>
         ${icon('arrow')}<div><small>结算 · ${valid ? esc(g.settledOn || '—') : '—'}</small>
         <b>${final}</b><small>结算净值</small></div></div>`;
   }
 
-  function lots(g, code) {
+  function amounts(values) {
+    return `<dl class="reviewAmounts">
+      ${fact('价格盈亏',money(values.pricePnl))}
+      ${fact('− 交易费',fmt(values.fees))}
+      ${fact('− 滑点',fmt(values.slippage))}
+      ${fact('= 费后净盈亏',money(values.netPnl))}
+    </dl>`;
+  }
+
+  const reviewStates = { ok:'核对一致', empty:'本组无成交', unsettled:'未结算',
+    missing:'证据不足', gap:'报价缺口', invalid:'核对异常' };
+  const section = { group:'整组结算', summary:'归档汇总', audit:'配对记录' };
+  const fields = { pricePnl:'价格盈亏', netPnl:'净损益', pnl:'净额', fees:'交易费',
+    slippage:'滑点', fillCount:'成交笔数', trades:'配对段数', lots:'买卖配对', symbol:'股票代码',
+    buyDay:'计划买入日', sellDay:'计划卖出日', buyDate:'买入日', sellDate:'卖出日', qty:'数量',
+    buyOpen:'买入开盘价', sellOpen:'卖出开盘价', exitKind:'退出原因' };
+
+  function explanation(reason) {
+    return esc(reason.replace(/\b(?:(group|summary)\.)?([A-Za-z]+)\b/g, (word,source,field) =>
+      Object.hasOwn(fields,field) ? (source ? section[source] + ' · ' : '') + fields[field] : word));
+  }
+
+  function reviewIssue({item,reason,delta}) {
+    const [source, field] = item.split('.');
+    const slice = /^lots\[(\d+)\]$/.exec(source);
+    const title = slice ? '第 ' + (Number(slice[1]) + 1) + ' 段' : label(section,source);
+    const value = delta === null ? explanation(reason) : field === 'trades' ? signed(delta,0,' 段') : money(delta) + ' 港元';
+    return `<li><span>${title}${field ? ' · ' + label(fields,field) : ''}
+      <small>${esc(item)}</small></span><b>${value}</b></li>`;
+  }
+
+  function reviewTop(g,r) {
     const entries = g?.audit?.lots;
-    if (!entries) return note('本组没有已结算的配对明细。');
-    if (!entries.length) return '<p class="note">0 笔成交，没有可配对的买卖。</p>';
-    const byCode = new Map();
-    for (const l of entries) {
-      const current = byCode.get(l.symbol) || { amount:0, count:0 };
-      current.amount += l.netPnl;
-      current.count++;
-      byCode.set(l.symbol,current);
-    }
-    const options = [...byCode.entries()].sort((a,b) => Math.abs(b[1].amount)-Math.abs(a[1].amount));
-    const filter = code && byCode.has(code) ? code : '';
-    const chips = options.map(([symbol,item]) =>
-      `<button data-code="${esc(symbol)}" aria-pressed="${filter === symbol}">
-        ${esc(symbol)} ${money(item.amount)} <small>${item.count} 段</small></button>`);
-    const list = entries.filter(l => !filter || l.symbol === filter);
-    const rows = list.map(l => row([
-      esc(l.symbol),money(l.netPnl),esc(l.buyDate),esc(l.sellDate),fmt(l.qty,8),fmt(l.buyOpen,4),fmt(l.sellOpen,4),
-      money(l.pricePnl),fmt(l.fees),fmt(l.slippage),esc(l.buyDay),esc(l.sellDay),l.exitKind === 'EXIT' ? '强制退出' : '策略调仓'
+    const count = Array.isArray(entries) ? entries.length : '—';
+    const deltas = r.issues.some(i => i.delta !== null);
+    const warning = r.totals ? '' : `<div class="note warn" role="alert">${explanation(r.reason)}
+      ${deltas ? '。差额 = 复算值 − 归档值。' : ''}
+      ${deltas || r.issues.length > 1 ? `<ul>${r.issues.map(reviewIssue).join('')}</ul>` : ''}</div>`;
+    return `<section class="reviewTop" data-review="${r.status}">
+      <div class="flex flow"><h3>本组整窗核对 · 港元</h3>
+        <span class="pill ${r.totals ? 'flat' : 'warn'}">${reviewStates[r.status]}</span></div>
+      ${r.totals ? amounts(r.totals) : warning}
+      <div class="flex flow"><small>${num(r.fillCount)} 笔成交 · ${count} 段配对${r.flipCount === null ? '' : ' · ' + r.flipCount + ' 段费后转亏'}</small>
+        ${action('lots','查看买卖配对')}</div>
+    </section>`;
+  }
+
+  function lotGrid(entries,raw = false) {
+    const rows = entries.map(l => row([
+      esc(l?.symbol),money(l?.netPnl),money(l?.pricePnl),fmt(l?.fees),fmt(l?.slippage),
+      esc(l?.buyDate),esc(l?.sellDate),fmt(l?.qty,8),fmt(l?.buyOpen,4),fmt(l?.sellOpen,4),
+      esc(l?.buyDay),esc(l?.sellDay),label({ EXIT:'强制退出', STRATEGY:'策略调仓' },l?.exitKind)
     ]));
-    return `<div class="flex flow"><h3>买卖配对 · ${num(g.fillCount)} 笔成交 / ${entries.length} 段</h3>
-      <small>首次买入 ${esc(entries.map(l=>l.buyDate).sort()[0])}</small></div>
-      <div class="lotCodes"><button data-code="" aria-pressed="${!filter}">全部</button>${chips.join('')}</div>
-      <small>先进先出 · 显示 ${list.length} 段 · 可横向查看费用和计划日</small>
-      ${grid(['代码','净盈亏','买入日','卖出日','数量','买入开盘价','卖出开盘价','价格盈亏','交易费','滑点','计划买入','计划卖出','原因'],rows,'逐笔买卖配对')}
-      ${note('净盈亏 = 价格盈亏 − 交易费 − 滑点，单位为港元。分次买入或卖出会拆成多段，同一笔成交可能出现在多个配对片段中。')}`;
+    return grid(['代码','净盈亏','价格盈亏','交易费','滑点','买入日','卖出日','数量',
+      '买入开盘价','卖出开盘价','计划买入','计划卖出','原因'],rows,raw ? '原始配对 · 未核验' : '逐笔买卖配对');
+  }
+
+  function lotActions(c,r) {
+    const blocked = r.status !== 'ok' ? reviewStates[r.status] : !r.rows.length ? '没有匹配的配对' : '';
+    return `<div class="reviewTools">
+      <button data-act="csv"${blocked ? ' disabled aria-describedby="csvReason"' : ''}>筛选 CSV</button>
+      <button data-act="json">${r.totals ? '整窗' : '诊断'} JSON</button>
+      <button data-act="copy">复制${c.fragmentOnly ? '片段' : '链接'}</button>
+    </div>
+    ${blocked ? `<small id="csvReason">${esc(blocked)}，无法导出 CSV。</small>` : ''}
+    ${c.fragmentOnly ? '<small>离线片段仅适用于同一文件。打开文件，将地址栏中从 # 开始的内容替换为片段并回车。</small>' : ''}
+    <div id="exportNotice" role="status" aria-live="polite"></div>
+    <input id="copyText" aria-label="手动复制复盘地址" type="text" readonly hidden>`;
+  }
+
+  function lots(c,g,r) {
+    const { code, flip } = r.filters;
+    const clear = `<button class="subtle" data-act="clearLots">清空筛选</button>`;
+    const actions = lotActions(c,r);
+    if (r.status !== 'ok') {
+      const raw = g?.audit?.lots;
+      const gap = r.status === 'gap' && Array.isArray(raw) && raw.length;
+      return `<h3>买卖配对${gap ? ' · 原始记录（未核验）' : ''}</h3>
+        ${gap ? '<small>报价缺口尚未补齐。仅展示整组原始记录，不作贡献归因或筛选。</small>' : ''}
+        ${c.state.code || c.state.flip ? clear : ''}${actions}${gap ? lotGrid(raw,true) : ''}`;
+    }
+    const chips = r.codes.map(item => `<button data-code="${esc(item.symbol)}"${pressed(code === item.symbol)}>
+      ${esc(item.symbol)} ${money(item.netPnl)} <small>${item.trades} 段</small></button>`);
+    const contribution = code ? `<p class="reviewContribution">
+      <span>${esc(code)} 全部配对 ${money(r.selectedNet)}</span>
+      <span>其他代码 ${money(r.otherNet)}</span></p>` : '';
+    return `<div class="flex flow"><h3>买卖配对 · 港元</h3>
+      <small>首次买入 ${esc(g.audit.summary.firstBuy || '—')}</small></div>
+      <small>各代码整窗净贡献 · 不受转亏筛选影响</small>
+      <div class="lotCodes" role="group" aria-label="按股票代码筛选">
+        <button data-code=""${pressed(!code)}>全部代码</button>${chips.join('')}</div>
+      ${contribution}
+      <div class="reviewFilter"><button data-act="flip"${pressed(flip)}>费后转亏 · 全组 ${r.flipCount} 段</button>
+        <small>价格盈利，扣除交易费和滑点后亏损</small>${clear}</div>
+      <div aria-live="polite">
+        <div class="flex flow"><h3>筛选小计 · 显示 ${r.subtotal.trades} 段</h3>
+          <small>交易成本 ${fmt(r.subtotal.fees + r.subtotal.slippage)} 港元</small></div>
+        ${amounts(r.subtotal)}
+        ${r.rows.length ? '' : note('没有匹配的配对。请更换代码、关闭费后转亏或清空筛选。')}
+      </div>
+      ${actions}
+      ${r.rows.length ? lotGrid(r.rows) : ''}
+      ${note('净盈亏 = 价格盈亏 − 交易费 − 滑点。金额按原值汇总后舍入。买卖按先进先出配对，同一笔成交可能拆成多段。横向滑动查看日期、价格和退出原因。')}`;
   }
 
   function details(c) {
     const w = c.detail;
     if (!w) return loading(c);
     const k = c.state.group, g = w.groups[k];
+    const reviews = Object.fromEntries(groups.map(group =>
+      [group,review(w.groups[group],{ ...c.state, group },c.current.groups[group]?.codes)]));
+    const r = reviews[k];
     const tabs = groups.map(key => `<button data-group="${key}"${pressed(key === k)}>${names[key]}</button>`);
     return `<div class="seg strategy" role="group" aria-label="复盘策略">${tabs.join('')}</div>
-      ${book(g)}${!isMain(w) ? note('本窗不进入主比较：'+issue(w)) : ''}
-      ${groupGrid(w,k)}
+      ${reviewTop(g,r)}
+      ${book(g,r.totals)}${!isMain(w) ? note('本窗不进入主比较：'+issue(w)) : ''}
+      ${groupGrid(w,k,reviews)}
       <div id="plans"><h3>${names[k]} · 调仓计划</h3>
         <small>按依据日可见的数据决策。目标是计划仓位，不等于实际成交。</small>${plan(c,true)}</div>
-      <div id="lots">${lots(g,c.code)}</div>`;
+      <div id="lots" tabindex="-1">${lots(c,g,r)}</div>`;
   }
 
   function help(c) {

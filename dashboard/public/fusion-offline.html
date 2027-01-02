@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-theme="dark">
   <head>
     <meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-58AkJIckxHt9DIvKBEaeAnkQPHkbBRWpJp+kPPp7f1M=' 'sha256-ww2be5H4LMJAHbGLA9+kw8oIXe6/00jA7Q4kO72ValA=' 'sha256-HfRPy/REgL4O/8DSY77Eki0dHcrPaScJGQbjbcV8kDQ=' 'sha256-qVug9ex4K2RDRsHIAw6ElzveOvocRmUfH/lPae6GS+E='">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-Dz9yY4Y0Lh7V5yOY7hCMpwqqDixTG92OKZoVV8Tdoxg=' 'sha256-gDHqKqd2nEFV7Hr02czcN98kZgnyHC1WkRdDW72BdvY=' 'sha256-ww2be5H4LMJAHbGLA9+kw8oIXe6/00jA7Q4kO72ValA=' 'sha256-H4YYMqwuD7Q6lIMPNsRwSRfW1NRDqnemT+X78lGWkgk=' 'sha256-Dhn9ldyyK+impUroe5ZXA+toAQbwY8vYIinVNdK0ngY='">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>海隅 · 亚太交易台</title>
     <link rel="icon" href="data:,">
@@ -208,6 +208,33 @@ dialog .body .tbl{margin:12px 0}
 .lotCodes{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
 .lotCodes button{border-radius:6px;border:1px solid var(--line);padding:6px 9px;font:12px/1.5 Consolas,monospace}
 .lotCodes button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.reviewTop{margin-top:16px;padding-block:0 12px;border-bottom:1px solid var(--line)}
+.reviewTop ul{margin:6px 0 0;padding:0;list-style:none}
+.reviewTop li{display:flex;justify-content:space-between;gap:12px;padding-block:3px}
+.reviewTop li small{display:block;font:11px/1.5 Consolas,monospace}
+.reviewTop .note{margin:9px 0}
+.reviewTop .subtle{min-height:32px}
+.reviewTop h3{font-size:16px}
+.reviewTop .reviewAmounts>div:last-child dd{font-size:1.4em;font-weight:700}
+.reviewAmounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:9px 0;background:var(--soft);border-radius:7px}
+.reviewAmounts>div{padding:10px 13px;min-width:0}
+.reviewAmounts>div:last-child{background:var(--tint);border-radius:7px}
+.reviewAmounts dt{font-size:12px;color:var(--mut)}
+.reviewAmounts dd{font-size:18px;font-weight:600;line-height:1.5}
+.reviewFilter,.reviewContribution,.reviewTools{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;margin-block:10px}
+.reviewFilter .subtle{margin-left:auto;min-height:34px}
+.reviewContribution{font-size:13px}
+.reviewContribution .num{font-weight:650;margin-left:4px}
+.reviewFilter [data-act=flip],.reviewTools button{border:1px solid var(--line);padding:6px 10px;border-radius:6px;min-height:34px;font-size:13px}
+.reviewFilter [aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.reviewFilter [data-act=flip]:before{content:"";display:inline-grid;place-content:center;width:13px;height:13px;border:1px solid currentColor;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.reviewFilter [aria-pressed=true]:before{content:"✓";background:var(--accent);border-color:var(--accent);color:var(--pane);line-height:1}
+.reviewTools button{color:var(--accent);font-weight:600}
+.reviewTools button:enabled:hover{background:var(--tint)}
+#lots>small,#exportNotice:not(:empty){display:block;margin:6px 0}
+#exportNotice{font-size:13px;color:var(--accent)}
+#copyText{width:100%;padding:8px;background:var(--soft);border:1px solid var(--line);border-radius:5px;font:13px/1.5 Consolas,monospace}
+#lots:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
 .gapLine{display:grid;gap:5px;padding:13px 0;border-bottom:1px solid var(--line);width:100%}
 .gapLine b{font-family:Consolas,monospace}
 .flow,.note{flex-wrap:wrap}
@@ -234,6 +261,16 @@ dialog .body .tbl{margin:12px 0}
  #drawer h2{font-size:14px;line-height:1.4}
  .strategy{grid-template-columns:repeat(2,minmax(0,1fr))}
  .strategy button{font-size:13px;min-height:36px}
+ .reviewAmounts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reviewAmounts>div{padding:7px 10px}
+ .reviewAmounts dd{font-size:16px}
+ .reviewTop .subtle{margin-left:auto}
+ .reviewFilter,.reviewTools{gap:6px}
+ .reviewTools button{font-size:12px;flex:auto;text-align:center;padding-inline:6px}
+ .reviewFilter small{order:1;width:100%}
+ .lotCodes{margin:10px 0;gap:5px}
+ .lotCodes button{padding:6px}
+ #lots .tbl :is(th,td){font-size:12px;padding:9px 8px}
  .bookSteps{padding:12px;gap:6px}
  .bookSteps small{font-size:11px}
  .bookSteps b{font-size:16px}
@@ -321,6 +358,7 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
   'use strict';
 
   const groups = ['B', 'S', 'T', 'X'];
+  const scope = ['period', 'size', 'start', 'group'];
   const average = xs => xs.length ? xs.reduce((sum, x) => sum + x, 0) / xs.length : null;
 
   function validGroup(g) {
@@ -370,7 +408,7 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
   }
 
   function normalize(input) {
-    return {
+    const state = {
       view: input.view === 'terminal' ? 'terminal' : 'overview',
       period: ['holdout', 'diagnostic'].includes(input.period) ? input.period : 'earlier',
       size: input.size === 12 ? 12 : 24,
@@ -380,23 +418,35 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
       detail: input.detail === true,
       group: groups.includes(input.group) ? input.group : 'X',
     };
+    if (state.detail && scope.every(key => input[key] == null || input[key] === state[key])) {
+      if (typeof input.code === 'string' && /^\d{5}$/.test(input.code)) state.code = input.code;
+      if (input.flip === true) state.flip = true;
+    }
+    return state;
   }
 
   function parseHash(hash) {
     const params = new URLSearchParams(hash.startsWith('#desk?') ? hash.slice(6) : '');
     const get = key => params.getAll(key).length === 1 ? params.get(key) : null;
-    return normalize({
+    const state = normalize({
       view: get('view'), period: get('period'), size: get('size') === '12' ? 12 : 24,
       start: get('start'), plot: get('plot'), filter: get('filter'),
-      detail: get('detail') === '1', group: get('group'),
+      detail: get('detail') === '1', group: get('group'), code: get('code'), flip: get('flip') === '1',
     });
+    // Omitted scope fields use the legacy defaults; malformed or repeated ones must not
+    // carry a filter over to a different book just because it traded the same symbol.
+    if (scope.some(key => params.has(key) && (state[key] === null || String(state[key]) !== get(key)))) {
+      delete state.code;
+      delete state.flip;
+    }
+    return state;
   }
 
   function toHash(input) {
     const state = normalize(input);
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(state)) {
-      if (value !== null) params.set(key, key === 'detail' ? Number(value) : value);
+      if (value !== null) params.set(key, typeof value === 'boolean' ? Number(value) : value);
     }
     return '#desk?' + params;
   }
@@ -405,6 +455,7 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
     const state = normalize(input);
     const period = summary.periods.find(p => p.id === state.period) ?? summary.periods[0] ?? null;
     const pool = period?.pools.find(p => p.size === state.size) ?? period?.pools[0] ?? null;
+    const samePool = period?.id === state.period && pool?.size === state.size;
     if (period) state.period = period.id;
     if (pool) state.size = pool.size;
     const windows = pool?.windows ?? [];
@@ -419,6 +470,12 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
       list = windows;
     }
     const current = list.includes(target) ? target : list[0] ?? null;
+    if (!samePool || !current || (state.start && current !== target)) {
+      delete state.code;
+      delete state.flip;
+    }
+    const codes = current?.groups[state.group]?.codes;
+    if (!Array.isArray(codes) || !codes.includes(state.code)) delete state.code;
     state.start = current?.start ?? null;
     if (!current) state.detail = false;
     return { state, period, pool, current, list, stats: result, filterReset };
@@ -426,6 +483,10 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
 
   function transition(summary, state, patch) {
     const next = { ...state, ...patch };
+    if (scope.some(key => next[key] !== state[key])) {
+      if (!Object.hasOwn(patch, 'code')) delete next.code;
+      delete next.flip;
+    }
     if (next.period !== state.period && !Object.hasOwn(patch, 'start')) next.start = null;
     return derive(summary, next, validDay(patch.start));
   }
@@ -454,6 +515,281 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
   const model = { validGroup, isMain, stats, parseHash, toHash, derive, transition, search };
   if (typeof module !== 'undefined' && module.exports) module.exports = model;
   if (typeof window !== 'undefined') window.FusionModel = model;
+})();
+</script>
+    <script>(function () {
+  'use strict';
+
+  const strategies = ['B', 'S', 'T', 'X'];
+  const amounts = ['pricePnl', 'fees', 'slippage', 'netPnl'];
+  const lotFields = ['symbol', 'buyDay', 'buyDate', 'sellDay', 'sellDate', 'qty', 'buyOpen', 'sellOpen', ...amounts, 'exitKind'];
+  const tolerance = 0.01 + 1e-8;
+  const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const symbol = v => typeof v === 'string' && /^\d{5}$/.test(v);
+  const count = v => Number.isSafeInteger(v) && v >= 0;
+  const day = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+    Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+
+  function scope(state) {
+    if (!record(state)) return null;
+    const { period, size, start, group } = state;
+    if (!['earlier', 'holdout', 'diagnostic'].includes(period) || ![12, 24].includes(size) ||
+        !day(start) || !strategies.includes(group)) return null;
+    return { period, size, start, group };
+  }
+
+  function sum(rows) {
+    const totals = { trades: rows.length, pricePnl: 0, fees: 0, slippage: 0, netPnl: 0 };
+    for (const row of rows) {
+      for (const key of amounts) totals[key] += row[key];
+    }
+    return totals;
+  }
+
+  // Near break-even the subtraction of two similar opens can swamp the true sign.
+  // Align the archive decimals (including scientific notation) without rounding to cents.
+  function decimalNet(lot) {
+    const parts = [lot.sellOpen, lot.buyOpen, lot.qty, lot.fees, lot.slippage].map(value => {
+      const [mantissa, exponent = '0'] = String(value).split('e');
+      const [whole, fraction = ''] = mantissa.split('.');
+      return { digits: BigInt(whole + fraction), places: fraction.length - Number(exponent) };
+    });
+    const scale = Math.max(0, ...parts.map(p => p.places));
+    const [sell, buy, qty, fees, slippage] = parts.map(p => p.digits * 10n ** BigInt(scale - p.places));
+    const net = (sell - buy) * qty - (fees + slippage) * 10n ** BigInt(scale);
+    return Number(net + 'e-' + (2 * scale));
+  }
+
+  function calculate(lot) {
+    const pricePnl = (lot.sellOpen - lot.buyOpen) * lot.qty;
+    const raw = pricePnl - lot.fees - lot.slippage;
+    const noise = 4 * Number.EPSILON * Math.max(lot.buyOpen, lot.sellOpen) * lot.qty;
+    const netPnl = Number.isFinite(raw) && Math.abs(raw) <= noise ? decimalNet(lot) : raw;
+    return { pricePnl, netPnl, flip: pricePnl > 0 && netPnl < 0 };
+  }
+
+  function lotError(lot, start, settledOn) {
+    if (!record(lot)) return ['missing', '缺少配对记录'];
+    if (lot.buyOpen == null || lot.sellOpen == null) return ['gap', '缺少买入或卖出开盘参考价'];
+    const absent = lotFields.find(key => lot[key] == null);
+    if (absent) return ['missing', '缺少配对字段 ' + absent];
+    if (!symbol(lot.symbol)) return ['invalid', '股票代码应为五位数字'];
+    if (![lot.buyDay, lot.buyDate, lot.sellDay, lot.sellDate].every(day) ||
+        lot.buyDay >= lot.buyDate || lot.buyDate > lot.sellDay || lot.sellDay >= lot.sellDate ||
+        (day(start) && lot.buyDay < start) || (settledOn && lot.sellDate > settledOn))
+      return ['invalid', '计划日或实际成交日异常'];
+    if (![lot.qty, lot.buyOpen, lot.sellOpen].every(n => Number.isFinite(n) && n > 0))
+      return ['invalid', '数量和开盘参考价必须为正数'];
+    if (!amounts.every(k => Number.isFinite(lot[k])) || lot.fees < 0 || lot.slippage < 0)
+      return ['invalid', '金额无效或交易费、滑点为负'];
+    if (!['STRATEGY', 'EXIT'].includes(lot.exitKind)) return ['invalid', '未知退出原因'];
+    return null;
+  }
+
+  function contributions(rows) {
+    const codes = new Map();
+    for (const { symbol, netPnl } of rows) {
+      const item = codes.get(symbol) || { symbol, trades: 0, netPnl: 0 };
+      item.netPnl += netPnl;
+      item.trades++;
+      codes.set(symbol, item);
+    }
+    return [...codes.values()].sort((a, b) => Math.abs(b.netPnl) - Math.abs(a.netPnl));
+  }
+
+  function fifoError(rows, fills) {
+    const previous = new Map();
+    let minimum = 0;
+    // Sort only a copy. Equal buy dates carry no intraday ordering evidence.
+    const ordered = [...rows].sort((a, b) =>
+      a.buyDate.localeCompare(b.buyDate) || a.sellDate.localeCompare(b.sellDate));
+    for (const row of ordered) {
+      const last = previous.get(row.symbol);
+      if (last && row.sellDate < last.sellDate) return [row.symbol + ' 的买卖日期与先进先出顺序冲突', 'audit.lots'];
+      // Adjacent FIFO slices can share at most one fill, on the same side and date.
+      minimum += last?.buyDate === row.buyDate || last?.sellDate === row.sellDate ? 1 : 2;
+      previous.set(row.symbol, row);
+    }
+    return fills < minimum ? ['成交笔数少于各股票配对所需的 ' + minimum + ' 笔', 'group.fillCount'] : null;
+  }
+
+  function freezeResult(value) {
+    if (value === null || typeof value !== 'object') return value;
+    for (const child of Object.values(value)) freezeResult(child);
+    return Object.freeze(value);
+  }
+
+  function review(group, state = {}, summaryCodes) {
+    const issues = [];
+    const { lots, summary } = group?.audit ?? {};
+    const symbols = new Set(Array.isArray(lots) ? lots.map(lot => lot?.symbol).filter(symbol) : []);
+    const expected = Array.isArray(summaryCodes) ? new Set(summaryCodes) : null;
+    const filters = { code: symbol(state?.code) && (expected ?? symbols).has(state.code) ? state.code : null,
+      flip: state?.flip === true };
+    const fillCount = count(group?.fillCount) ? group.fillCount : null;
+    const result = { scope: scope(state), filters, issues, fillCount, totals: null, flipCount: null,
+      rows: [], subtotal: null, codes: [], selectedNet: null, otherNet: null };
+    function fail(status, reason, item = 'group') {
+      if (!issues.length) issues.push({ item, reason, delta: null });
+      return { ...result, status, reason };
+    }
+    if (state && Object.hasOwn(state, 'group') && !strategies.includes(state.group))
+      return fail('missing', '仅主动策略提供可核对的买卖配对');
+    if (!record(group) || !group.state) return fail('missing', '缺少该组记录或结算状态');
+    if (group.state !== 'SETTLED') return fail('unsettled', '本组尚未结算');
+    if (group.gapCount > 0 && count(group.gapCount)) return fail('gap', '存在 ' + group.gapCount + ' 项报价缺口');
+    if (group.complete !== true || group.usable !== true || group.gapCount == null || !group.settledOn)
+      return fail('missing', '本组记录不完整或缺少可用结算证据');
+    if (!day(group.settledOn) || group.gapCount !== 0) return fail('invalid', '结算日期或报价缺口数异常');
+    if (day(state?.start) && group.settledOn < state.start)
+      return fail('invalid', '结算日期早于窗口起始日', 'group.settledOn');
+    if (!Array.isArray(lots) || !record(summary)) return fail('missing', '缺少配对明细或归档汇总', 'audit');
+    for (const [name, data, keys] of [
+      ['summary', summary, ['trades', ...amounts]],
+      ['group', group, ['fillCount', 'fees', 'slippage', 'pnl']],
+    ]) {
+      for (const key of keys) {
+        const value = data[key], item = name + '.' + key;
+        if (value == null) return fail('missing', '缺少字段 ' + item, item);
+        if (!Number.isFinite(value) || (['fees', 'slippage'].includes(key) && value < 0))
+          return fail('invalid', item + ' 金额无效', item);
+      }
+    }
+    if (fillCount === null || fillCount > 2 * lots.length)
+      return fail('invalid', '成交笔数与配对记录不符', 'group.fillCount');
+    if (!count(summary.trades)) return fail('invalid', '配对段数异常', 'summary.trades');
+
+    // Difference = recomputed minus archived. An empty ledger must be exactly zero.
+    function compare(item, actual, stored, limit = lots.length ? tolerance : 0) {
+      const delta = actual - stored;
+      if (!Number.isFinite(delta) || Math.abs(delta) > limit) {
+        issues.push({ item, reason: '复算与归档不符', delta: Number.isFinite(delta) ? delta : null });
+      }
+    }
+    const all = [];
+    for (const [index, lot] of lots.entries()) {
+      const name = 'lots[' + index + ']';
+      const error = lotError(lot, state?.start, group.settledOn);
+      if (error) {
+        issues.push({ item: name, reason: error[1], delta: null });
+        return fail(error[0], '第 ' + (index + 1) + ' 段：' + error[1]);
+      }
+      const measured = calculate(lot);
+      compare(name + '.pricePnl', measured.pricePnl, lot.pricePnl);
+      compare(name + '.netPnl', measured.netPnl, lot.netPnl);
+      all.push({ ...publicLot(lot), ...measured });
+    }
+    const conflict = fifoError(all, fillCount);
+    if (conflict) return fail('invalid', ...conflict);
+    const totals = sum(all);
+    compare('summary.trades', totals.trades, summary.trades, 0);
+    for (const key of amounts) compare('summary.' + key, totals[key], summary[key]);
+    compare('group.pnl', totals.netPnl, group.pnl);
+    compare('group.fees', totals.fees, group.fees);
+    compare('group.slippage', totals.slippage, group.slippage);
+    if (issues.length) return fail('invalid', '有 ' + issues.length + ' 项复算与归档不符');
+    if (expected && (symbols.size !== expected.size || [...symbols].some(code => !expected.has(code))))
+      return fail('invalid', '窗口摘要与配对明细的股票代码不一致', 'audit.lots');
+    if (!lots.length) return { ...result, status: 'empty', reason: '本组无成交', totals, flipCount: 0 };
+
+    const codes = contributions(all);
+    const selected = codes.find(entry => entry.symbol === filters.code);
+    const rows = all.filter(lot => (!selected || lot.symbol === filters.code) && (!filters.flip || lot.flip));
+    return freezeResult({
+      ...result, status: 'ok', reason: '整窗配对金额与结算一致', totals, codes, rows,
+      flipCount: all.filter(lot => lot.flip).length, subtotal: sum(rows),
+      selectedNet: selected?.netPnl ?? null,
+      otherNet: selected ? sum(all.filter(lot => lot.symbol !== filters.code)).netPnl : null,
+    });
+  }
+
+  function cell(value) {
+    if (typeof value !== 'string') return String(value);
+    const text = /^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
+
+  function csv(result, state = {}) {
+    const context = scope(state);
+    if (!context || result?.status !== 'ok' || !Array.isArray(result.rows) || !result.rows.length ||
+        !Array.isArray(result.codes) || !record(result.filters) ||
+        Object.keys(context).some(key => context[key] !== result.scope?.[key])) return '';
+    const { code, flip } = result.filters;
+    const current = symbol(state.code) ? state.code : null;
+    if (current && !result.codes.some(entry => entry.symbol === current)) return '';
+    if (current !== code || flip !== (state.flip === true)) return '';
+    const labels = ['synthetic', 'period', 'size', 'start', 'group', 'code', 'flip', ...lotFields, 'isFlip'];
+    const prefix = [true, context.period, context.size, context.start, context.group, code ?? '', flip];
+    const lines = [labels.join(',')];
+    for (const lot of result.rows) {
+      if (lotError(lot, context.start) || (code && lot.symbol !== code) || (flip && !lot.flip)) return '';
+      const checked = calculate(lot);
+      if (lot.pricePnl !== checked.pricePnl || lot.netPnl !== checked.netPnl || lot.flip !== checked.flip) return '';
+      lines.push([...prefix, ...lotFields.map(key => lot[key]), lot.flip].map(cell).join(','));
+    }
+    const subtotal = sum(result.rows);
+    if (Object.keys(subtotal).some(key => subtotal[key] !== result.subtotal?.[key])) return '';
+    return '\ufeff' + lines.join('\r\n') + '\r\n';
+  }
+
+  // Project the public V6.3 schema at every level. Never serialize the surrounding app context.
+  function pick(source, fields, children = {}) {
+    if (!record(source)) return null;
+    const output = {};
+    for (const key of fields) {
+      if (!Object.hasOwn(source, key)) continue;
+      const v = source[key];
+      output[key] = typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v) ? v : null;
+    }
+    for (const [key, project] of Object.entries(children)) {
+      if (Object.hasOwn(source, key)) output[key] = project(source[key]);
+    }
+    return output;
+  }
+
+  const list = project => values => Array.isArray(values) ? values.map(project) : null;
+  const only = test => values => Array.isArray(values) ? values.filter(test) : null;
+  const named = (keys, project) => source => pick(source, [], Object.fromEntries(keys.map(k => [k, project])));
+  const shifts = ['earlyBuy', 'lateBuy', 'lateSell'];
+  const publicLot = lot => pick(lot, [...lotFields, 'proxyPnl', 'relativePnl', ...shifts]);
+  const publicSummary = value => pick(value, [
+    'trades', ...amounts, 'proxyLots', 'proxyPnl', 'relativePnl', 'firstBuy', 'entryLag', 'missedProxyPct',
+  ], { shifts: named(shifts, shift => pick(shift, ['measured', 'better', 'delta'])) });
+  const publicGroup = value => pick(value, [
+    'state', 'complete', 'settledOn', 'returnPct', 'pnl', 'drawdownPct', 'gapCount', 'exposurePct',
+    'turnoverPct', 'fillCount', 'fees', 'slippage', 'holdingDays', 'earlySalePct', 'stressReturnPct',
+    'topSymbol', 'topPnl', 'restPnl', 'signalDays', 'usable', 'modelBuys',
+  ], {
+    trigger: t => pick(t, ['day', 'reason', 'nav', 'netNav', 'date']),
+    audit: audit => pick(audit, [], { lots: list(publicLot), summary: publicSummary }),
+  });
+  const publicDecision = value => pick(value, [
+    'day', 'asOf', 'regime', 'timingRegime', 'breadth', 'proxyClose', 'proxyMean', 'eligible', 'fallback',
+  ], {
+    weights: w => pick(w, ['trend', 'reversal', 'lowVol']),
+    fit: f => pick(f, ['dates', 'samples', 'firstExitDate', 'lastExitDate', 'lastSignalDate']),
+    extraT: only(symbol), extraX: only(symbol), stopped: only(v => strategies.includes(v)),
+    targets: named(strategies, map => pick(map, Object.keys(map ?? {}).filter(symbol))),
+  });
+
+  function report(detail, state = {}, version, summaryCodes) {
+    const context = scope(state);
+    if (!context || version !== '6.3' || detail?.start !== context.start || !day(detail.end) ||
+        detail.end < detail.start || !record(detail.groups) || !Array.isArray(detail.decisions) ||
+        detail.decisions.length !== 12 || (detail.period != null && detail.period !== context.period) ||
+        (detail.size != null && detail.size !== context.size)) return null;
+    const window = pick(detail, ['start', 'end', 'days', 'asOf', 'comparable', 'deltaPct'], {
+      issues: only(v => typeof v === 'string'),
+      groups: named([...strategies, 'C', 'D'], publicGroup),
+      decisions: list(publicDecision),
+    });
+    const result = review(detail.groups[context.group], state, summaryCodes);
+    return { synthetic: true, version, ...context, currency: 'HKD', filters: result.filters, review: result, window };
+  }
+
+  const api = { review, csv, report };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') window.FusionReview = api;
 })();
 </script>
     <script>(function () {
@@ -588,6 +924,7 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
   const { esc, fmt, pct, signed, money, no, pressed, names, years, icon, ctl,
     action, head, row, grid, fact, rail, top } = window.FusionUI;
   const { isMain, validGroup } = window.FusionModel;
+  const { review } = window.FusionReview;
   const groups = ['X','B','S','T'];
   const refs = ['X','C','D'];
   const regimes = { up:'上行', range:'震荡', down:'下行', highRisk:'风险退出', insufficient:'数据不足' };
@@ -596,7 +933,7 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
   const historyLabel = id => id === 'earlier' ? 'V6.3 复验' : '旧期诊断';
   const selectedNo = c => c.current ? no(c.pool.windows.indexOf(c.current)) : '—';
   const duration = w => esc(w.start) + ' — ' + esc(w.end);
-  const issue = w => w.issues.length ? w.issues.map(esc).join('；') : '缺少完整的可比记录';
+  const issue = w => Array.isArray(w.issues) && w.issues.length ? w.issues.map(esc).join('；') : '缺少完整的可比记录';
   const num = (n, digits = 0) => fmt(n, digits);
   const note = text => `<div class="note">${text}</div>`;
   const groupNames = () => groups.map(k => names[k]).join('、');
@@ -764,7 +1101,12 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
     if (!c.current) return '';
     if (!c.detail) return loading(c);
     const k = full ? c.state.group : 'X';
-    const rows = c.detail.decisions.slice(0, full ? undefined : 5).map(d => {
+    const decisions = c.detail.decisions;
+    if (!Array.isArray(decisions) || decisions.length !== 12 || decisions.some(d => {
+      const targets = d?.targets?.[k];
+      return !Array.isArray(d?.stopped) || !targets || typeof targets !== 'object' || Array.isArray(targets);
+    })) return note('调仓计划证据不足。');
+    const rows = decisions.slice(0, full ? undefined : 5).map(d => {
       const targets = Object.entries(d.targets[k]);
       const regime = label(regimes, ['T','X'].includes(k) ? d.timingRegime : d.regime);
       const allocation = targets.length ? targets.map(([code,weight]) =>
@@ -822,73 +1164,154 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
       ${c.pool.windows.map((w,i) => `<button class="gapLine" data-start="${esc(w.start)}">
         <span><b>${no(i)}　${esc(w.start)}</b><small>${!isMain(w) ? '主比较缺口' :
           c.stats.common.includes(w) ? '共同可比' : '被动对照缺口'}</small></span>
-        ${w.issues.length ? `<small>${issue(w)}</small>` : ''}</button>`).join('')}`;
+        ${w.issues?.length ? `<small>${issue(w)}</small>` : ''}</button>`).join('')}`;
   }
 
-  function groupGrid(w,k) {
+  function groupGrid(w,k,reviews) {
     const rows = [...groups,'C','D'].map(key => {
-      const g = w.groups[key], valid = validGroup(g);
-      const status = !g ? '无记录' : g.state !== 'SETTLED' ? '未结算' : valid ? '完整' : '证据不足';
+      const g = w.groups[key], checked = reviews[key];
+      const valid = validGroup(g) && (!checked || checked.totals);
+      const status = !g ? '无记录' : g.state !== 'SETTLED' ? '未结算' : valid ? '完整' :
+        checked?.status === 'invalid' ? '核对异常' : '证据不足';
       return row([names[key],valid ? signed(g.returnPct,3) : '—',valid ? pct(g.drawdownPct) : '—',
         num(g?.fillCount),status],key === k ? 'class="selected"' : '');
     });
     return grid(['同窗对照','费后收益','回撤','成交笔数','记录'],rows,'四组策略与两项被动对照');
   }
 
-  function book(g) {
+  function book(g, verified) {
     if (!g) return note('本窗没有该组记录。');
-    const valid = validGroup(g), settled = g.state === 'SETTLED';
-    const trigger = g.trigger, outcome = !settled ? '未结算' : !valid ? '证据不足，未计入比较' :
+    const valid = validGroup(g) && verified, settled = g.state === 'SETTLED';
+    const trigger = g.trigger, outcome = !settled ? '未结算' : !valid ? '结算未经核验' :
       g.returnPct >= 8 ? '结算达标' : '结算未达标';
     const final = valid && Number.isFinite(g.pnl) ? fmt(100000 + g.pnl) : '—';
-    return `<div class="bookTop"><div><small>费后净盈亏 · 港元</small>
-      <div class="num big">${valid ? money(g.pnl) : '—'}</div></div><b class="pill flat">${outcome}</b></div>
+    return `<div class="bookTop"><h3>触发与结算 · 港元</h3><b class="pill flat">${outcome}</b></div>
       <div class="bookSteps"><div><small>${label(reasons,trigger?.reason)} · ${esc(trigger?.day || '—')}</small>
         <b>${fmt(trigger?.nav)}</b><small>触发时净值</small></div>
         ${icon('arrow')}<div><small>结算 · ${valid ? esc(g.settledOn || '—') : '—'}</small>
         <b>${final}</b><small>结算净值</small></div></div>`;
   }
 
-  function lots(g, code) {
+  function amounts(values) {
+    return `<dl class="reviewAmounts">
+      ${fact('价格盈亏',money(values.pricePnl))}
+      ${fact('− 交易费',fmt(values.fees))}
+      ${fact('− 滑点',fmt(values.slippage))}
+      ${fact('= 费后净盈亏',money(values.netPnl))}
+    </dl>`;
+  }
+
+  const reviewStates = { ok:'核对一致', empty:'本组无成交', unsettled:'未结算',
+    missing:'证据不足', gap:'报价缺口', invalid:'核对异常' };
+  const section = { group:'整组结算', summary:'归档汇总', audit:'配对记录' };
+  const fields = { pricePnl:'价格盈亏', netPnl:'净损益', pnl:'净额', fees:'交易费',
+    slippage:'滑点', fillCount:'成交笔数', trades:'配对段数', lots:'买卖配对', symbol:'股票代码',
+    buyDay:'计划买入日', sellDay:'计划卖出日', buyDate:'买入日', sellDate:'卖出日', qty:'数量',
+    buyOpen:'买入开盘价', sellOpen:'卖出开盘价', exitKind:'退出原因' };
+
+  function explanation(reason) {
+    return esc(reason.replace(/\b(?:(group|summary)\.)?([A-Za-z]+)\b/g, (word,source,field) =>
+      Object.hasOwn(fields,field) ? (source ? section[source] + ' · ' : '') + fields[field] : word));
+  }
+
+  function reviewIssue({item,reason,delta}) {
+    const [source, field] = item.split('.');
+    const slice = /^lots\[(\d+)\]$/.exec(source);
+    const title = slice ? '第 ' + (Number(slice[1]) + 1) + ' 段' : label(section,source);
+    const value = delta === null ? explanation(reason) : field === 'trades' ? signed(delta,0,' 段') : money(delta) + ' 港元';
+    return `<li><span>${title}${field ? ' · ' + label(fields,field) : ''}
+      <small>${esc(item)}</small></span><b>${value}</b></li>`;
+  }
+
+  function reviewTop(g,r) {
     const entries = g?.audit?.lots;
-    if (!entries) return note('本组没有已结算的配对明细。');
-    if (!entries.length) return '<p class="note">0 笔成交，没有可配对的买卖。</p>';
-    const byCode = new Map();
-    for (const l of entries) {
-      const current = byCode.get(l.symbol) || { amount:0, count:0 };
-      current.amount += l.netPnl;
-      current.count++;
-      byCode.set(l.symbol,current);
-    }
-    const options = [...byCode.entries()].sort((a,b) => Math.abs(b[1].amount)-Math.abs(a[1].amount));
-    const filter = code && byCode.has(code) ? code : '';
-    const chips = options.map(([symbol,item]) =>
-      `<button data-code="${esc(symbol)}" aria-pressed="${filter === symbol}">
-        ${esc(symbol)} ${money(item.amount)} <small>${item.count} 段</small></button>`);
-    const list = entries.filter(l => !filter || l.symbol === filter);
-    const rows = list.map(l => row([
-      esc(l.symbol),money(l.netPnl),esc(l.buyDate),esc(l.sellDate),fmt(l.qty,8),fmt(l.buyOpen,4),fmt(l.sellOpen,4),
-      money(l.pricePnl),fmt(l.fees),fmt(l.slippage),esc(l.buyDay),esc(l.sellDay),l.exitKind === 'EXIT' ? '强制退出' : '策略调仓'
+    const count = Array.isArray(entries) ? entries.length : '—';
+    const deltas = r.issues.some(i => i.delta !== null);
+    const warning = r.totals ? '' : `<div class="note warn" role="alert">${explanation(r.reason)}
+      ${deltas ? '。差额 = 复算值 − 归档值。' : ''}
+      ${deltas || r.issues.length > 1 ? `<ul>${r.issues.map(reviewIssue).join('')}</ul>` : ''}</div>`;
+    return `<section class="reviewTop" data-review="${r.status}">
+      <div class="flex flow"><h3>本组整窗核对 · 港元</h3>
+        <span class="pill ${r.totals ? 'flat' : 'warn'}">${reviewStates[r.status]}</span></div>
+      ${r.totals ? amounts(r.totals) : warning}
+      <div class="flex flow"><small>${num(r.fillCount)} 笔成交 · ${count} 段配对${r.flipCount === null ? '' : ' · ' + r.flipCount + ' 段费后转亏'}</small>
+        ${action('lots','查看买卖配对')}</div>
+    </section>`;
+  }
+
+  function lotGrid(entries,raw = false) {
+    const rows = entries.map(l => row([
+      esc(l?.symbol),money(l?.netPnl),money(l?.pricePnl),fmt(l?.fees),fmt(l?.slippage),
+      esc(l?.buyDate),esc(l?.sellDate),fmt(l?.qty,8),fmt(l?.buyOpen,4),fmt(l?.sellOpen,4),
+      esc(l?.buyDay),esc(l?.sellDay),label({ EXIT:'强制退出', STRATEGY:'策略调仓' },l?.exitKind)
     ]));
-    return `<div class="flex flow"><h3>买卖配对 · ${num(g.fillCount)} 笔成交 / ${entries.length} 段</h3>
-      <small>首次买入 ${esc(entries.map(l=>l.buyDate).sort()[0])}</small></div>
-      <div class="lotCodes"><button data-code="" aria-pressed="${!filter}">全部</button>${chips.join('')}</div>
-      <small>先进先出 · 显示 ${list.length} 段 · 可横向查看费用和计划日</small>
-      ${grid(['代码','净盈亏','买入日','卖出日','数量','买入开盘价','卖出开盘价','价格盈亏','交易费','滑点','计划买入','计划卖出','原因'],rows,'逐笔买卖配对')}
-      ${note('净盈亏 = 价格盈亏 − 交易费 − 滑点，单位为港元。分次买入或卖出会拆成多段，同一笔成交可能出现在多个配对片段中。')}`;
+    return grid(['代码','净盈亏','价格盈亏','交易费','滑点','买入日','卖出日','数量',
+      '买入开盘价','卖出开盘价','计划买入','计划卖出','原因'],rows,raw ? '原始配对 · 未核验' : '逐笔买卖配对');
+  }
+
+  function lotActions(c,r) {
+    const blocked = r.status !== 'ok' ? reviewStates[r.status] : !r.rows.length ? '没有匹配的配对' : '';
+    return `<div class="reviewTools">
+      <button data-act="csv"${blocked ? ' disabled aria-describedby="csvReason"' : ''}>筛选 CSV</button>
+      <button data-act="json">${r.totals ? '整窗' : '诊断'} JSON</button>
+      <button data-act="copy">复制${c.fragmentOnly ? '片段' : '链接'}</button>
+    </div>
+    ${blocked ? `<small id="csvReason">${esc(blocked)}，无法导出 CSV。</small>` : ''}
+    ${c.fragmentOnly ? '<small>离线片段仅适用于同一文件。打开文件，将地址栏中从 # 开始的内容替换为片段并回车。</small>' : ''}
+    <div id="exportNotice" role="status" aria-live="polite"></div>
+    <input id="copyText" aria-label="手动复制复盘地址" type="text" readonly hidden>`;
+  }
+
+  function lots(c,g,r) {
+    const { code, flip } = r.filters;
+    const clear = `<button class="subtle" data-act="clearLots">清空筛选</button>`;
+    const actions = lotActions(c,r);
+    if (r.status !== 'ok') {
+      const raw = g?.audit?.lots;
+      const gap = r.status === 'gap' && Array.isArray(raw) && raw.length;
+      return `<h3>买卖配对${gap ? ' · 原始记录（未核验）' : ''}</h3>
+        ${gap ? '<small>报价缺口尚未补齐。仅展示整组原始记录，不作贡献归因或筛选。</small>' : ''}
+        ${c.state.code || c.state.flip ? clear : ''}${actions}${gap ? lotGrid(raw,true) : ''}`;
+    }
+    const chips = r.codes.map(item => `<button data-code="${esc(item.symbol)}"${pressed(code === item.symbol)}>
+      ${esc(item.symbol)} ${money(item.netPnl)} <small>${item.trades} 段</small></button>`);
+    const contribution = code ? `<p class="reviewContribution">
+      <span>${esc(code)} 全部配对 ${money(r.selectedNet)}</span>
+      <span>其他代码 ${money(r.otherNet)}</span></p>` : '';
+    return `<div class="flex flow"><h3>买卖配对 · 港元</h3>
+      <small>首次买入 ${esc(g.audit.summary.firstBuy || '—')}</small></div>
+      <small>各代码整窗净贡献 · 不受转亏筛选影响</small>
+      <div class="lotCodes" role="group" aria-label="按股票代码筛选">
+        <button data-code=""${pressed(!code)}>全部代码</button>${chips.join('')}</div>
+      ${contribution}
+      <div class="reviewFilter"><button data-act="flip"${pressed(flip)}>费后转亏 · 全组 ${r.flipCount} 段</button>
+        <small>价格盈利，扣除交易费和滑点后亏损</small>${clear}</div>
+      <div aria-live="polite">
+        <div class="flex flow"><h3>筛选小计 · 显示 ${r.subtotal.trades} 段</h3>
+          <small>交易成本 ${fmt(r.subtotal.fees + r.subtotal.slippage)} 港元</small></div>
+        ${amounts(r.subtotal)}
+        ${r.rows.length ? '' : note('没有匹配的配对。请更换代码、关闭费后转亏或清空筛选。')}
+      </div>
+      ${actions}
+      ${r.rows.length ? lotGrid(r.rows) : ''}
+      ${note('净盈亏 = 价格盈亏 − 交易费 − 滑点。金额按原值汇总后舍入。买卖按先进先出配对，同一笔成交可能拆成多段。横向滑动查看日期、价格和退出原因。')}`;
   }
 
   function details(c) {
     const w = c.detail;
     if (!w) return loading(c);
     const k = c.state.group, g = w.groups[k];
+    const reviews = Object.fromEntries(groups.map(group =>
+      [group,review(w.groups[group],{ ...c.state, group },c.current.groups[group]?.codes)]));
+    const r = reviews[k];
     const tabs = groups.map(key => `<button data-group="${key}"${pressed(key === k)}>${names[key]}</button>`);
     return `<div class="seg strategy" role="group" aria-label="复盘策略">${tabs.join('')}</div>
-      ${book(g)}${!isMain(w) ? note('本窗不进入主比较：'+issue(w)) : ''}
-      ${groupGrid(w,k)}
+      ${reviewTop(g,r)}
+      ${book(g,r.totals)}${!isMain(w) ? note('本窗不进入主比较：'+issue(w)) : ''}
+      ${groupGrid(w,k,reviews)}
       <div id="plans"><h3>${names[k]} · 调仓计划</h3>
         <small>按依据日可见的数据决策。目标是计划仓位，不等于实际成交。</small>${plan(c,true)}</div>
-      <div id="lots">${lots(g,c.code)}</div>`;
+      <div id="lots" tabindex="-1">${lots(c,g,r)}</div>`;
   }
 
   function help(c) {
@@ -934,6 +1357,7 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
   };
   let frame, drawer, raw, archive, ctx, panel, returnFocus, timer, local;
   let pending, loadedKey, results = [], index = 0;
+  let jumpLots = false, copyAttempt = 0;
 
   function redirectClassic() {
     const [tab, query] = location.hash.slice(1).split('?');
@@ -971,6 +1395,9 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
 
   async function load() {
     const offline = Boolean(raw) || location.protocol === 'file:';
+    // A self-contained archive can also be hosted. Its data source stays offline
+    // even when the public page has a shareable HTTP(S) address.
+    const fragmentOnly = !['http:', 'https:'].includes(location.protocol);
     const theme = prefs.get('theme') === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
     frame.innerHTML = '<main class="failure" role="status">正在读取历史研究…</main>';
@@ -981,7 +1408,7 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
       ]);
       if (summary?.version !== '6.3' || !summary.periods?.length) throw Error('无法识别归档');
       ctx = { summary, health: Array.isArray(health?.features) ? health : null,
-        theme, offline, detail: null, code: null, error: null };
+        theme, offline, fragmentOnly, detail: null, error: null };
       if (!offline) {
         window.DecisionShell?.setHealth(ctx.health);
         document.body.dataset.hyArchive = 'true';
@@ -1004,15 +1431,15 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
     apply(model.derive(ctx.summary, input), true);
   }
 
-  function change(patch, code = null) {
-    const next = model.transition(ctx.summary, ctx.state, patch);
-    apply(next, false, code);
+  function change(patch) {
+    apply(model.transition(ctx.summary, ctx.state, patch), false);
   }
 
-  function apply(next, replace, code = null) {
+  function apply(next, replace) {
     const old = ctx.state;
-    Object.assign(ctx, next, { code });
+    Object.assign(ctx, next);
     const { state } = ctx;
+    jumpLots = Boolean((replace || panel !== 'detail') && (state.code || state.flip));
     const hash = model.toHash(state);
     if (location.hash !== hash) history[replace ? 'replaceState' : 'pushState'](null, '', hash);
     prefs.save('view', state.view);
@@ -1024,10 +1451,35 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
     if (old && old.view !== state.view) window.scrollTo(0, 0);
   }
 
+  const windowKey = ({ period, size, start }) => [period, size, start].join('/');
+  function matchesWindow(row) {
+    const { period, size, start } = ctx.state;
+    if (!row?.groups || row.start !== start || row.end !== ctx.current?.end ||
+        (row.period != null && row.period !== period) || (row.size != null && row.size !== size) ||
+        !Array.isArray(row.decisions) || row.decisions.length !== 12) return false;
+    // V6.3 omits size. Require a distinguishing equal-weight control match
+    // for ambiguous dates, and reject conflicting evidence even if one field agrees.
+    const control = row.groups.C, expected = ctx.current.groups.C;
+    for (const pool of ctx.period.pools) {
+      if (pool.size === size) continue;
+      const other = pool.windows.find(w => w.start === start && w.end === row.end);
+      if (!other) continue;
+      let identified = row.size != null;
+      for (const field of ['fillCount', 'pnl']) {
+        const own = expected?.[field], alt = other.groups.C?.[field];
+        if (!Number.isFinite(own) || !Number.isFinite(alt) || own === alt) continue;
+        if (control?.[field] === alt) return false;
+        if (control?.[field] === own) identified = true;
+      }
+      if (!identified) return false;
+    }
+    return true;
+  }
+
   // Keep at most the current window. A late reply cannot update a different selection.
   function syncWindow(retry = false) {
     const { period, size, start, view, detail } = ctx.state;
-    const key = start && (view === 'terminal' || detail) ? [period, size, start].join('/') : null;
+    const key = start && (view === 'terminal' || detail) ? windowKey(ctx.state) : null;
     if (key !== loadedKey || retry) {
       pending?.abort();
       loadedKey = key;
@@ -1042,14 +1494,15 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
   }
 
   async function fetchWindow(key, query, signal) {
+    const stale = () => signal.aborted || key !== loadedKey || key !== windowKey(ctx.state);
     try {
       const row = ctx.offline ? archive.windows[key] :
         await read('/api/fusion/window?' + query, AbortSignal.any([signal, AbortSignal.timeout(10000)]));
-      if (signal.aborted) return;
-      if (row?.start !== ctx.state.start || !Array.isArray(row.decisions) || !row.groups) throw Error('窗口不匹配');
+      if (stale()) return;
+      if (!matchesWindow(row)) throw Error('窗口不匹配');
       ctx.detail = row;
     } catch {
-      if (signal.aborted) return;
+      if (stale()) return;
       ctx.error = '窗口读取失败，请重试。';
     }
     if (!ctx.offline) render();
@@ -1120,8 +1573,9 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
     if (center) {
       $('#finder').focus();
       find('');
-    } else if (name === 'detail' && ctx.code && ctx.detail) {
-      $('#lots')?.scrollIntoView({ block: 'start' });
+    } else if (name === 'detail' && jumpLots && ctx.detail) {
+      jumpLots = false;
+      goToLots();
     }
   }
 
@@ -1184,7 +1638,78 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
       else act(item.nav.key);
     } else {
       const { period, size, start, group, code } = item.hit;
-      change({ period, size, start, group, detail: Boolean(code) }, code);
+      change({ period, size, start, group, detail: Boolean(code), code, flip: false });
+    }
+  }
+
+  function goToLots() {
+    const lots = drawer.querySelector('#lots');
+    lots?.focus({ preventScroll: true });
+    lots?.scrollIntoView({ block: 'start' });
+  }
+
+  function download(text, type, filename) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type }));
+    link.download = filename;
+    try {
+      drawer.append(link);
+      link.click();
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+  }
+
+  async function copyReview(hash, notice, attempt) {
+    const { fragmentOnly } = ctx;
+    const value = fragmentOnly ? hash : location.origin + location.pathname + hash;
+    const field = $('#copyText');
+    const current = () => attempt === copyAttempt && field.isConnected && location.hash === hash;
+    field.hidden = true;
+    notice.textContent = '';
+    try {
+      await navigator.clipboard.writeText(value);
+      if (current()) notice.textContent = fragmentOnly ? '已复制离线片段。' : '已复制复盘链接。';
+    } catch {
+      if (!current()) return;
+      notice.textContent = '剪贴板不可用，请手动复制下方已选中的文本。';
+      field.value = value;
+      field.hidden = false;
+      field.focus();
+      field.select();
+    }
+  }
+
+  function exportReview(kind) {
+    const { detail, state } = ctx;
+    const notice = drawer.querySelector('#exportNotice');
+    if (!notice || panel !== 'detail' || !state.detail || !detail || ctx.error ||
+        loadedKey !== windowKey(state) || !matchesWindow(detail)) return;
+    const hash = model.toHash(state);
+    if (location.hash !== hash) return;
+    const attempt = ++copyAttempt;
+    if (kind === 'copy') return copyReview(hash, notice, attempt);
+    const { review, csv, report } = window.FusionReview;
+    const summaryCodes = ctx.current.groups[state.group]?.codes;
+    const filename = ['haiyu', 'synthetic', state.period, state.size, state.start, state.group,
+      state.code, state.flip && 'flip'].filter(Boolean).join('-');
+    try {
+      if (kind === 'csv') {
+        const text = csv(review(detail.groups[state.group], state, summaryCodes), state);
+        if (!text) {
+          notice.textContent = '当前筛选没有已核验的配对，无法导出 CSV。';
+          return;
+        }
+        download(text, 'text/csv;charset=utf-8', filename + '.csv');
+      } else {
+        const data = report(detail, state, ctx.summary.version, summaryCodes);
+        if (!data) throw Error('窗口不匹配');
+        download(JSON.stringify(data, null, 2), 'application/json;charset=utf-8', filename + '.json');
+      }
+      notice.textContent = '已请求下载 ' + kind.toUpperCase() + '。';
+    } catch {
+      notice.textContent = '导出失败，请确认归档完整并允许浏览器下载。';
     }
   }
 
@@ -1196,6 +1721,10 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
       case 'close': return close();
       case 'find': case 'help': case 'menu': case 'common': case 'gaps': return show(name);
       case 'detail': return change({ detail: true });
+      case 'lots': return goToLots();
+      case 'flip': return change({ flip: !ctx.state.flip });
+      case 'clearLots': return change({ code: null, flip: false });
+      case 'copy': case 'csv': case 'json': return exportReview(name);
       case 'combinationPlans': return change({ detail: true, group: 'X' });
       case 'terminal': case 'overview': return change({ view: name, detail: false });
       case 'prev': case 'next': {
@@ -1221,10 +1750,8 @@ body[data-mode] .tbl :is(th,td){font-variant-numeric:tabular-nums}
     else if (d.act || d.nav) act(d.act || d.nav);
     else if (d.start) change({ start: d.start, detail: false });
     else if (d.group) change({ group: d.group });
-    else if (d.code !== undefined) {
-      ctx.code = d.code || null;
-      show('detail');
-    } else if (d.pool) change({ size: Number(d.pool) });
+    else if (d.code !== undefined) change({ code: d.code || null });
+    else if (d.pool) change({ size: Number(d.pool) });
     else if (d.filter) change({ filter: d.filter });
     else if (d.plot) change({ plot: d.plot });
   }

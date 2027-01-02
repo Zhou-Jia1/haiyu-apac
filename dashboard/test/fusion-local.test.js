@@ -54,7 +54,7 @@ async function fixture(t, capabilities = features) {
   await ctx.route('**/*', async route => {
     const req = route.request(), u = new URL(req.url());
     if (req.method() === 'GET' && u.origin === base) {
-      if (/^\/(fusion\.html|css\/(fusion|decision|overview|asset-chart)\.css|js\/fusion\/(model|ui|research|app|local)\.js|js\/decision\/(shell|account|record|evidence|chart|overview)\.js)$/.test(u.pathname))
+      if (/^\/(fusion\.html|css\/(fusion|decision|overview|asset-chart)\.css|js\/fusion\/(model|review|ui|research|app|local)\.js|js\/decision\/(shell|account|record|evidence|chart|overview)\.js)$/.test(u.pathname))
         return route.fulfill({ path: path.join(publicDir, u.pathname) });
       if (fixtures.has(u.pathname)) {
         requests.push(u.pathname + u.search);

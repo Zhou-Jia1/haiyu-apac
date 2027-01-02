@@ -16,6 +16,7 @@
   };
   let frame, drawer, raw, archive, ctx, panel, returnFocus, timer, local;
   let pending, loadedKey, results = [], index = 0;
+  let jumpLots = false, copyAttempt = 0;
 
   function redirectClassic() {
     const [tab, query] = location.hash.slice(1).split('?');
@@ -53,6 +54,9 @@
 
   async function load() {
     const offline = Boolean(raw) || location.protocol === 'file:';
+    // A self-contained archive can also be hosted. Its data source stays offline
+    // even when the public page has a shareable HTTP(S) address.
+    const fragmentOnly = !['http:', 'https:'].includes(location.protocol);
     const theme = prefs.get('theme') === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
     frame.innerHTML = '<main class="failure" role="status">正在读取历史研究…</main>';
@@ -63,7 +67,7 @@
       ]);
       if (summary?.version !== '6.3' || !summary.periods?.length) throw Error('无法识别归档');
       ctx = { summary, health: Array.isArray(health?.features) ? health : null,
-        theme, offline, detail: null, code: null, error: null };
+        theme, offline, fragmentOnly, detail: null, error: null };
       if (!offline) {
         window.DecisionShell?.setHealth(ctx.health);
         document.body.dataset.hyArchive = 'true';
@@ -86,15 +90,15 @@
     apply(model.derive(ctx.summary, input), true);
   }
 
-  function change(patch, code = null) {
-    const next = model.transition(ctx.summary, ctx.state, patch);
-    apply(next, false, code);
+  function change(patch) {
+    apply(model.transition(ctx.summary, ctx.state, patch), false);
   }
 
-  function apply(next, replace, code = null) {
+  function apply(next, replace) {
     const old = ctx.state;
-    Object.assign(ctx, next, { code });
+    Object.assign(ctx, next);
     const { state } = ctx;
+    jumpLots = Boolean((replace || panel !== 'detail') && (state.code || state.flip));
     const hash = model.toHash(state);
     if (location.hash !== hash) history[replace ? 'replaceState' : 'pushState'](null, '', hash);
     prefs.save('view', state.view);
@@ -106,10 +110,35 @@
     if (old && old.view !== state.view) window.scrollTo(0, 0);
   }
 
+  const windowKey = ({ period, size, start }) => [period, size, start].join('/');
+  function matchesWindow(row) {
+    const { period, size, start } = ctx.state;
+    if (!row?.groups || row.start !== start || row.end !== ctx.current?.end ||
+        (row.period != null && row.period !== period) || (row.size != null && row.size !== size) ||
+        !Array.isArray(row.decisions) || row.decisions.length !== 12) return false;
+    // V6.3 omits size. Require a distinguishing equal-weight control match
+    // for ambiguous dates, and reject conflicting evidence even if one field agrees.
+    const control = row.groups.C, expected = ctx.current.groups.C;
+    for (const pool of ctx.period.pools) {
+      if (pool.size === size) continue;
+      const other = pool.windows.find(w => w.start === start && w.end === row.end);
+      if (!other) continue;
+      let identified = row.size != null;
+      for (const field of ['fillCount', 'pnl']) {
+        const own = expected?.[field], alt = other.groups.C?.[field];
+        if (!Number.isFinite(own) || !Number.isFinite(alt) || own === alt) continue;
+        if (control?.[field] === alt) return false;
+        if (control?.[field] === own) identified = true;
+      }
+      if (!identified) return false;
+    }
+    return true;
+  }
+
   // Keep at most the current window. A late reply cannot update a different selection.
   function syncWindow(retry = false) {
     const { period, size, start, view, detail } = ctx.state;
-    const key = start && (view === 'terminal' || detail) ? [period, size, start].join('/') : null;
+    const key = start && (view === 'terminal' || detail) ? windowKey(ctx.state) : null;
     if (key !== loadedKey || retry) {
       pending?.abort();
       loadedKey = key;
@@ -124,14 +153,15 @@
   }
 
   async function fetchWindow(key, query, signal) {
+    const stale = () => signal.aborted || key !== loadedKey || key !== windowKey(ctx.state);
     try {
       const row = ctx.offline ? archive.windows[key] :
         await read('/api/fusion/window?' + query, AbortSignal.any([signal, AbortSignal.timeout(10000)]));
-      if (signal.aborted) return;
-      if (row?.start !== ctx.state.start || !Array.isArray(row.decisions) || !row.groups) throw Error('窗口不匹配');
+      if (stale()) return;
+      if (!matchesWindow(row)) throw Error('窗口不匹配');
       ctx.detail = row;
     } catch {
-      if (signal.aborted) return;
+      if (stale()) return;
       ctx.error = '窗口读取失败，请重试。';
     }
     if (!ctx.offline) render();
@@ -202,8 +232,9 @@
     if (center) {
       $('#finder').focus();
       find('');
-    } else if (name === 'detail' && ctx.code && ctx.detail) {
-      $('#lots')?.scrollIntoView({ block: 'start' });
+    } else if (name === 'detail' && jumpLots && ctx.detail) {
+      jumpLots = false;
+      goToLots();
     }
   }
 
@@ -266,7 +297,78 @@
       else act(item.nav.key);
     } else {
       const { period, size, start, group, code } = item.hit;
-      change({ period, size, start, group, detail: Boolean(code) }, code);
+      change({ period, size, start, group, detail: Boolean(code), code, flip: false });
+    }
+  }
+
+  function goToLots() {
+    const lots = drawer.querySelector('#lots');
+    lots?.focus({ preventScroll: true });
+    lots?.scrollIntoView({ block: 'start' });
+  }
+
+  function download(text, type, filename) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type }));
+    link.download = filename;
+    try {
+      drawer.append(link);
+      link.click();
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+  }
+
+  async function copyReview(hash, notice, attempt) {
+    const { fragmentOnly } = ctx;
+    const value = fragmentOnly ? hash : location.origin + location.pathname + hash;
+    const field = $('#copyText');
+    const current = () => attempt === copyAttempt && field.isConnected && location.hash === hash;
+    field.hidden = true;
+    notice.textContent = '';
+    try {
+      await navigator.clipboard.writeText(value);
+      if (current()) notice.textContent = fragmentOnly ? '已复制离线片段。' : '已复制复盘链接。';
+    } catch {
+      if (!current()) return;
+      notice.textContent = '剪贴板不可用，请手动复制下方已选中的文本。';
+      field.value = value;
+      field.hidden = false;
+      field.focus();
+      field.select();
+    }
+  }
+
+  function exportReview(kind) {
+    const { detail, state } = ctx;
+    const notice = drawer.querySelector('#exportNotice');
+    if (!notice || panel !== 'detail' || !state.detail || !detail || ctx.error ||
+        loadedKey !== windowKey(state) || !matchesWindow(detail)) return;
+    const hash = model.toHash(state);
+    if (location.hash !== hash) return;
+    const attempt = ++copyAttempt;
+    if (kind === 'copy') return copyReview(hash, notice, attempt);
+    const { review, csv, report } = window.FusionReview;
+    const summaryCodes = ctx.current.groups[state.group]?.codes;
+    const filename = ['haiyu', 'synthetic', state.period, state.size, state.start, state.group,
+      state.code, state.flip && 'flip'].filter(Boolean).join('-');
+    try {
+      if (kind === 'csv') {
+        const text = csv(review(detail.groups[state.group], state, summaryCodes), state);
+        if (!text) {
+          notice.textContent = '当前筛选没有已核验的配对，无法导出 CSV。';
+          return;
+        }
+        download(text, 'text/csv;charset=utf-8', filename + '.csv');
+      } else {
+        const data = report(detail, state, ctx.summary.version, summaryCodes);
+        if (!data) throw Error('窗口不匹配');
+        download(JSON.stringify(data, null, 2), 'application/json;charset=utf-8', filename + '.json');
+      }
+      notice.textContent = '已请求下载 ' + kind.toUpperCase() + '。';
+    } catch {
+      notice.textContent = '导出失败，请确认归档完整并允许浏览器下载。';
     }
   }
 
@@ -278,6 +380,10 @@
       case 'close': return close();
       case 'find': case 'help': case 'menu': case 'common': case 'gaps': return show(name);
       case 'detail': return change({ detail: true });
+      case 'lots': return goToLots();
+      case 'flip': return change({ flip: !ctx.state.flip });
+      case 'clearLots': return change({ code: null, flip: false });
+      case 'copy': case 'csv': case 'json': return exportReview(name);
       case 'combinationPlans': return change({ detail: true, group: 'X' });
       case 'terminal': case 'overview': return change({ view: name, detail: false });
       case 'prev': case 'next': {
@@ -303,10 +409,8 @@
     else if (d.act || d.nav) act(d.act || d.nav);
     else if (d.start) change({ start: d.start, detail: false });
     else if (d.group) change({ group: d.group });
-    else if (d.code !== undefined) {
-      ctx.code = d.code || null;
-      show('detail');
-    } else if (d.pool) change({ size: Number(d.pool) });
+    else if (d.code !== undefined) change({ code: d.code || null });
+    else if (d.pool) change({ size: Number(d.pool) });
     else if (d.filter) change({ filter: d.filter });
     else if (d.plot) change({ plot: d.plot });
   }

@@ -7,10 +7,14 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const { pathToFileURL } = require('node:url');
 const { archive } = require('../lib/fusion-archive');
 const { parseHash, search } = require('../public/js/fusion/model');
 const day = '2019-09-30'; // Window 10 of 17, a net loss after fees.
 const initialDay = '2017-05-18';
+const reviewDay = '2019-03-21';
+const reviewHash = '#desk?view=terminal&period=earlier&size=24&start=' + reviewDay +
+  '&plot=net&filter=all&detail=1&group=X';
 const state = page => parseHash(new URL(page.url()).hash);
 const act = (page, name) => page.locator('[data-act="' + name + '"]:visible').first();
 const chart = (page, start) => page.locator('.col[data-start="' + start + '"]');
@@ -285,6 +289,158 @@ async function compatibility(page, url) {
   assert.doesNotMatch(page.url(), /other\.invalid/);
 }
 
+async function download(page, kind, filename) {
+  const [file] = await Promise.all([page.waitForEvent('download'), act(page, kind).click()]);
+  assert.equal(file.suggestedFilename(), 'haiyu-synthetic-earlier-24-' + filename + '.' + kind);
+  const bytes = fs.readFileSync(await file.path());
+  assert.match(await page.locator('#exportNotice').innerText(), new RegExp(kind.toUpperCase()));
+  return bytes;
+}
+
+async function downloadJson(page, filename) {
+  const bytes = await download(page, 'json', filename);
+  return JSON.parse(bytes.toString('utf8'));
+}
+
+async function verifyDownloads(page, code = null) {
+  const raw = archive.window('earlier', 24, reviewDay);
+  const lot = raw.groups.X.audit.lots.find(row => row.symbol === '00001');
+  const filename = reviewDay + '-X-' + (code ? code + '-' : '') + 'flip';
+  const csv = await download(page, 'csv', filename);
+  assert.deepEqual([...csv.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+  const fields = ['symbol', 'buyDay', 'buyDate', 'sellDay', 'sellDate', 'qty', 'buyOpen', 'sellOpen',
+    'pricePnl', 'fees', 'slippage', 'netPnl', 'exitKind'];
+  assert.deepEqual(csv.subarray(3).toString('utf8').split('\r\n'), [
+    ['synthetic', 'period', 'size', 'start', 'group', 'code', 'flip', ...fields, 'isFlip'].join(','),
+    [true, 'earlier', 24, reviewDay, 'X', code ?? '', true, ...fields.map(key => lot[key]), true].join(','), '',
+  ], 'one matching slice at full precision, not the two-decimal display values');
+  const data = await downloadJson(page, filename);
+  assert.deepEqual([data.synthetic, data.version, data.currency, data.period, data.size, data.start, data.group],
+    [true, '6.3', 'HKD', 'earlier', 24, reviewDay, 'X']);
+  assert.deepEqual(data.filters, { code, flip: true });
+  assert.deepEqual(data.review.rows.map(row => row.symbol), ['00001']);
+  assert.equal(data.review.subtotal.netPnl, lot.netPnl);
+  assert.equal(data.review.totals.trades, 5);
+  assert.equal(data.window.start, reviewDay);
+  assert.deepEqual(Object.keys(data.window.groups).sort(), ['B', 'C', 'D', 'S', 'T', 'X']);
+  assert.equal(data.window.decisions.length, 12);
+  assert.deepEqual(data.window, raw, 'the JSON window contains all original lots, groups and decisions');
+}
+
+async function reviewLink(page, base, hash) {
+  const expected = (base.startsWith('file:') ? '' : base) + hash;
+  const field = page.locator('#copyText');
+  // Never touch the OS clipboard. Exercise both permission outcomes on the same page.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true,
+      value: { writeText: async text => { window.reviewLink = text; } } });
+  });
+  await act(page, 'copy').click();
+  assert.equal(await page.evaluate(() => window.reviewLink), expected);
+  assert.match(await page.locator('#exportNotice').innerText(), /已复制/);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+  });
+  await act(page, 'copy').click();
+  await field.waitFor();
+  assert.match(await page.locator('#exportNotice').innerText(), /手动复制/);
+  assert.equal(await field.inputValue(), expected);
+  assert.ok(await field.evaluate(el => el.readOnly && el === document.activeElement &&
+    el.selectionStart === 0 && el.selectionEnd === el.value.length));
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    const overflow = await page.evaluate(() => {
+      const nodes = document.querySelectorAll('html, #drawer[open], #drawer .body, #lots, .reviewTop');
+      return [...nodes].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.id || el.className || el.tagName);
+    });
+    assert.deepEqual(overflow, [], base + ' review and manual copy at ' + width);
+  }
+}
+
+async function tradeReview(page, base) {
+  const top = page.locator('.reviewTop[data-review=ok]');
+  const codes = page.locator('#lots tbody td:first-child');
+  const flip = act(page, 'flip');
+  const selected = page.locator('#lots [data-code="00941"]');
+  const focused = control => control.evaluate(el => el === document.activeElement);
+  const whole = async () => {
+    assert.deepEqual(await top.locator('dd').allInnerTexts(), ['-32.77', '134.89', '67.45', '-235.11']);
+    assert.match(await top.innerText(), /10 笔成交 · 5 段配对 · 1 段费后转亏/);
+  };
+  await page.goto(base + '?unused=ignored' + reviewHash + '&code=99999&flip=0&extra=ignored');
+  await top.waitFor();
+  assert.equal(new URL(page.url()).hash, reviewHash, 'ignore stale symbols, invalid flags and unknown fields');
+  await whole();
+  await act(page, 'lots').press('Enter');
+  assert.ok(await focused(page.locator('#lots')));
+  await selected.press('Enter');
+  assert.ok(await focused(selected));
+  assert.deepEqual(await codes.allInnerTexts(), ['00941']);
+  const contribution = page.locator('.reviewContribution > span');
+  const values = ['00941 全部配对 -295.85', '其他代码 +60.74'];
+  assert.deepEqual(await contribution.allInnerTexts(), values);
+  await flip.press('Space');
+  assert.ok(await focused(flip));
+  assert.equal(new URL(page.url()).hash, reviewHash + '&code=00941&flip=1');
+  assert.deepEqual(await codes.allInnerTexts(), []);
+  assert.match(await page.locator('#csvReason').innerText(), /没有匹配/);
+  assert.ok(await act(page, 'csv').isDisabled());
+  assert.deepEqual(await contribution.allInnerTexts(), values);
+  await whole();
+  await act(page, 'clearLots').click();
+  assert.equal(new URL(page.url()).hash, reviewHash);
+  assert.equal(await codes.count(), 5);
+  assert.ok(await act(page, 'csv').isEnabled());
+  await page.goBack();
+  await page.locator('#csvReason').waitFor();
+  assert.equal(new URL(page.url()).hash, reviewHash + '&code=00941&flip=1');
+  await page.goForward();
+  await codes.first().waitFor();
+  assert.equal(await codes.count(), 5);
+  await flip.click();
+  for (const code of [null, '00001']) {
+    if (code) await page.locator('#lots [data-code="00001"]').click();
+    const hash = reviewHash + (code ? '&code=00001&flip=1' : '&flip=1');
+    assert.equal(new URL(page.url()).hash, hash);
+    assert.deepEqual(await codes.allInnerTexts(), ['00001']);
+    await page.reload();
+    await codes.first().waitFor();
+    assert.ok(await focused(page.locator('#lots')), 'a restored lot filter focuses the matching section');
+    assert.equal(new URL(page.url()).hash, hash);
+    assert.equal(await flip.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#lots [data-code][aria-pressed=true]').getAttribute('data-code'), code ?? '');
+    assert.deepEqual(await codes.allInnerTexts(), ['00001']);
+    assert.deepEqual(await page.locator('#lots .reviewAmounts dd').allInnerTexts(), ['+33.53', '30.03', '15.01', '-11.51']);
+    assert.match(await page.locator('#lots').innerText(), /交易成本 45\.04 港元/);
+    await whole();
+    await verifyDownloads(page, code);
+    await reviewLink(page, base, hash);
+  }
+
+  await page.locator('#drawer [data-group=S]').click();
+  assert.equal(new URL(page.url()).hash, reviewHash.replace('group=X', 'group=S'));
+  const switched = await downloadJson(page, reviewDay + '-S');
+  assert.equal(switched.group, 'S');
+  assert.deepEqual(switched.filters, { code: null, flip: false });
+  assert.equal(switched.review.totals.trades, switched.window.groups.S.audit.lots.length);
+  await page.keyboard.press('Escape');
+  await chart(page, '2020-07-16').click();
+  await page.locator('.focusBox [data-act=detail]').click();
+  await page.locator('#drawer [data-group=X]').click();
+  await page.locator('.reviewTop[data-review=gap]').waitFor();
+  assert.ok(await act(page, 'csv').isDisabled());
+  assert.match(await page.locator('#csvReason').innerText(), /报价缺口/);
+  assert.match(await act(page, 'json').innerText(), /诊断/);
+  const diagnostic = await downloadJson(page, '2020-07-16-X');
+  assert.equal(diagnostic.window.start, '2020-07-16');
+  assert.equal(diagnostic.review.status, 'gap');
+  assert.equal(diagnostic.review.totals, null);
+  assert.ok(diagnostic.window.groups.X.gapCount > 0);
+  await page.keyboard.press('Escape');
+  await act(page, 'overview').click();
+  await ready(page);
+}
+
 async function failures(page, url) {
   const summary = url + '/api/fusion/summary';
   const windows = '**/api/fusion/window?*';
@@ -307,6 +463,22 @@ async function failures(page, url) {
   assert.equal(await list.evaluate(node => node.scrollTop), position);
 
   // Deliver an older window only after the newer one has rendered.
+  // Simulate a transport that ignores cancellation for this one request. Wait for
+  // its parsed body below so the test cannot pass just because Chromium aborted it.
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.fetch = async (path, options) => {
+      window.fetch = original;
+      const response = await original(path, { ...options, signal: undefined });
+      const json = response.json.bind(response);
+      response.json = async () => {
+        const body = await json();
+        window.lateWindow = body.data.start;
+        return body;
+      };
+      return response;
+    };
+  });
   let release, started;
   const blocked = new Promise(resolve => { release = resolve; });
   const seen = new Promise(resolve => { started = resolve; });
@@ -319,13 +491,19 @@ async function failures(page, url) {
     await chart(page, day).click();
     await seen;
     assert.equal(await page.locator('.plan tbody').count(), 0);
+    await act(page, 'detail').click();
+    assert.equal(await page.locator('#drawer [data-act=csv], #drawer [data-act=json], #drawer [data-act=copy]').count(), 0);
+    await page.keyboard.press('Escape');
     await chart(page, '2019-03-21').click();
     await page.locator('.plan tbody').waitFor();
   } finally { release(); }
+  await page.waitForFunction(start => window.lateWindow === start, day);
   await act(page, 'detail').click();
   await page.locator('#plans tbody').waitFor();
   assert.match(await page.locator('#panelTitle').innerText(), /2019-03-21/);
   assert.match(await page.locator('#drawer').innerText(), /235\.11/);
+  await act(page, 'flip').click();
+  await verifyDownloads(page);
   await page.keyboard.press('Escape');
   await act(page, 'overview').click();
 }
@@ -420,6 +598,12 @@ async function check(t) {
   await keyboard(page);
   await previewGroup(page, url);
   await mobileFilterReset(page, url);
+  const beforeReview = reads.length;
+  await tradeReview(page, url + '/fusion.html');
+  const detail = '/api/fusion/window?period=earlier&size=24&start=';
+  const pageReads = ['/api/fusion/summary', '/api/health', detail + reviewDay];
+  assert.deepEqual(reads.slice(beforeReview).sort(), [...pageReads, ...pageReads, ...pageReads, detail + '2020-07-16'].sort(),
+    'only page loads and a change of window read data');
   assert.ok(reads.every(endpoint => ['/api/fusion/summary', '/api/health'].includes(endpoint) ||
     /^\/api\/fusion\/window\?period=\w+&size=(12|24)&start=\d{4}-\d{2}-\d{2}$/.test(endpoint)));
   await failures(page, url);
@@ -427,13 +611,24 @@ async function check(t) {
   assert.deepEqual(errors, []);
   await layouts(page, url);
   await offline(page, url, reads);
+  const file = pathToFileURL(path.join(__dirname, '../public/fusion-offline.html')).href;
+  const disconnected = await browser.newContext({ offline: true, serviceWorkers: 'block' });
+  const local = await disconnected.newPage();
+  local.setDefaultTimeout(6000);
+  local.on('pageerror', error => errors.push(error.message));
+  local.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+  local.on('request', req => {
+    if (req.resourceType() !== 'document' || req.url().split(/[?#]/)[0] !== file) errors.push(req.url());
+  });
+  await tradeReview(local, file);
+  await disconnected.close();
   assert.deepEqual(errors, []);
 }
 
 if (process.argv[2] === '--serve') {
   serve().catch(error => { console.error(error.message); process.exit(1); });
 } else {
-  test('fusion: isolated research navigation, keyboard, layout and legacy bookmarks', {
+  test('fusion: isolated research navigation, keyboard, layout, legacy bookmarks and web/file trade exports', {
     timeout: 90000,
     skip: process.env.APAC_AUTOPILOT_BROWSER !== '1' ? 'requires local playwright-core and a browser' : false,
   }, check);

@@ -2,6 +2,7 @@
   'use strict';
 
   const groups = ['B', 'S', 'T', 'X'];
+  const scope = ['period', 'size', 'start', 'group'];
   const average = xs => xs.length ? xs.reduce((sum, x) => sum + x, 0) / xs.length : null;
 
   function validGroup(g) {
@@ -51,7 +52,7 @@
   }
 
   function normalize(input) {
-    return {
+    const state = {
       view: input.view === 'terminal' ? 'terminal' : 'overview',
       period: ['holdout', 'diagnostic'].includes(input.period) ? input.period : 'earlier',
       size: input.size === 12 ? 12 : 24,
@@ -61,23 +62,35 @@
       detail: input.detail === true,
       group: groups.includes(input.group) ? input.group : 'X',
     };
+    if (state.detail && scope.every(key => input[key] == null || input[key] === state[key])) {
+      if (typeof input.code === 'string' && /^\d{5}$/.test(input.code)) state.code = input.code;
+      if (input.flip === true) state.flip = true;
+    }
+    return state;
   }
 
   function parseHash(hash) {
     const params = new URLSearchParams(hash.startsWith('#desk?') ? hash.slice(6) : '');
     const get = key => params.getAll(key).length === 1 ? params.get(key) : null;
-    return normalize({
+    const state = normalize({
       view: get('view'), period: get('period'), size: get('size') === '12' ? 12 : 24,
       start: get('start'), plot: get('plot'), filter: get('filter'),
-      detail: get('detail') === '1', group: get('group'),
+      detail: get('detail') === '1', group: get('group'), code: get('code'), flip: get('flip') === '1',
     });
+    // Omitted scope fields use the legacy defaults; malformed or repeated ones must not
+    // carry a filter over to a different book just because it traded the same symbol.
+    if (scope.some(key => params.has(key) && (state[key] === null || String(state[key]) !== get(key)))) {
+      delete state.code;
+      delete state.flip;
+    }
+    return state;
   }
 
   function toHash(input) {
     const state = normalize(input);
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(state)) {
-      if (value !== null) params.set(key, key === 'detail' ? Number(value) : value);
+      if (value !== null) params.set(key, typeof value === 'boolean' ? Number(value) : value);
     }
     return '#desk?' + params;
   }
@@ -86,6 +99,7 @@
     const state = normalize(input);
     const period = summary.periods.find(p => p.id === state.period) ?? summary.periods[0] ?? null;
     const pool = period?.pools.find(p => p.size === state.size) ?? period?.pools[0] ?? null;
+    const samePool = period?.id === state.period && pool?.size === state.size;
     if (period) state.period = period.id;
     if (pool) state.size = pool.size;
     const windows = pool?.windows ?? [];
@@ -100,6 +114,12 @@
       list = windows;
     }
     const current = list.includes(target) ? target : list[0] ?? null;
+    if (!samePool || !current || (state.start && current !== target)) {
+      delete state.code;
+      delete state.flip;
+    }
+    const codes = current?.groups[state.group]?.codes;
+    if (!Array.isArray(codes) || !codes.includes(state.code)) delete state.code;
     state.start = current?.start ?? null;
     if (!current) state.detail = false;
     return { state, period, pool, current, list, stats: result, filterReset };
@@ -107,6 +127,10 @@
 
   function transition(summary, state, patch) {
     const next = { ...state, ...patch };
+    if (scope.some(key => next[key] !== state[key])) {
+      if (!Object.hasOwn(patch, 'code')) delete next.code;
+      delete next.flip;
+    }
     if (next.period !== state.period && !Object.hasOwn(patch, 'start')) next.start = null;
     return derive(summary, next, validDay(patch.start));
   }

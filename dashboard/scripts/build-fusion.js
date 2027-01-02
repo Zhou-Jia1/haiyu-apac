@@ -31,7 +31,7 @@ function build() {
     html = html.replace(slot, () => value);
   }
   const hashes = [];
-  for (const name of ['model', 'ui', 'research', 'local', 'app']) {
+  for (const name of ['model', 'review', 'ui', 'research', 'local', 'app']) {
     const slot = '<script defer src="/js/fusion/' + name + '.js"></script>';
     if (name === 'local') {
       inline('    ' + slot + '\n', '');
@@ -42,7 +42,7 @@ function build() {
     hashes.push("'sha256-" + createHash('sha256').update(js).digest('base64') + "'");
     inline(slot, '<script>' + js + '</script>');
   }
-  // Dynamic chart positions need inline styles, but only the four fixed scripts may execute.
+  // Dynamic chart positions need inline styles; only the hashed scripts may execute.
   const policy = "default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; " +
     "img-src data:; style-src 'unsafe-inline'; script-src " + hashes.join(' ');
   inline('<meta charset="utf-8">', '<meta charset="utf-8">\n    ' +

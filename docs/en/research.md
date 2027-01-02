@@ -41,6 +41,24 @@ Ten fills produce five slices in this example. Partial exits can split one fill 
 
 The **local profit lab** is a different experiment. Its books are A (model-adjusted when there is admissible evidence), B (quantitative control), C (equal weight) and D (market proxy). The local replay can show B while A is absent. Do not reinterpret X in the archive as A or treat a local rule as a model receipt.
 
+## Review trades in a new local build
+
+These controls apply to this source build. The published explorer and v6.4.1 downloads may differ. This is the synthetic archive, not a paper account.
+
+1. From `dashboard`, run `npm start` and open the [local example](http://127.0.0.1:3188/fusion.html#desk?view=terminal&period=earlier&size=24&start=2019-03-21&detail=1&group=X). Alternatively, run `npm run fusion:build` and open `public/fusion-offline.html` directly. In the research terminal (研究终端), pick 2017–2021, the expanded 24-stock pool and `2019-03-21`. Open decisions and fills (决策与成交) and select X (组合策略).
+2. The full-window check (本组整窗核对) should show 10 fills, five slices and HKD −235.11 net after HKD 134.89 in fees and HKD 67.45 in slippage. Open matched lots (查看买卖配对). Select `00941`: its full-window contribution is HKD −295.85; all other symbols net HKD +60.74.
+3. With `00941` selected, turn on “profit to loss after costs” (费后转亏). The two filters intersect. No slice matches, but contributions and the group total stay unchanged. Clear both filters (清空筛选), then enable only 费后转亏. Just `00001` remains: HKD +33.53 gross, HKD 45.04 costs, HKD −11.51 net. The test uses unrounded gross > 0 and net < 0.
+
+### What the check covers
+
+The check uses existing first-in, first-out (FIFO) slices in B, S, T and X. It does not re-match fills. It recomputes each slice with the formula above, checks the archived slice, then compares unrounded totals against the audit summary and settled book. Differences are recomputed minus archived; the absolute monetary tolerance is `0.01 + 1e-8` HKD. Slice counts must match exactly and an empty ledger must have zero amounts. Agreement only establishes consistency of the records, not actual execution or strategy quality.
+
+### Export, share and troubleshoot
+
+- Filtered CSV (筛选 CSV) contains only the matching verified slices in the selected group, at full precision. Import both `code` (symbol filter) and `symbol` (slice symbol) as **text** to preserve leading zeros. Whole-window JSON (整窗 JSON) keeps all six groups and 12 plans, plus the selected group's review and filters.
+- Copy link (复制链接) includes the web address and review fragment. A loopback link requires the same service on the recipient's computer. For a direct `file:` open, copy fragment (复制片段) returns just `#desk?…`, never a local path. Open the same file, replace the address from `#` onward and press Enter. If clipboard access is denied, copy the selected text manually. Reload, Back and Forward restore filters. Changing group or window, or closing the drawer, clears the slice filters.
+- For quote gaps (try X on `2020-07-16` in the same pool), unsettled books, missing evidence or discrepancies, inspect the warning and diagnostic JSON (诊断 JSON). Raw slices shown for gaps are unverified and do not support attribution. CSV is disabled for unverified groups, zero fills or no matches. If the window itself fails to load, retry or rebuild an incomplete offline file. Never substitute zero for missing evidence.
+
 ## V7: carried-capital study
 
 The [runner](../../dashboard/scripts/net-edge.js) accepts a V7 market snapshot, not a cross-study output, arbitrary CSV or paper ledger. Run from `dashboard`:

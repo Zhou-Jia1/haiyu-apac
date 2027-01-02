@@ -200,6 +200,33 @@ dialog .body .tbl{margin:12px 0}
 .lotCodes{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
 .lotCodes button{border-radius:6px;border:1px solid var(--line);padding:6px 9px;font:12px/1.5 Consolas,monospace}
 .lotCodes button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.reviewTop{margin-top:16px;padding-block:0 12px;border-bottom:1px solid var(--line)}
+.reviewTop ul{margin:6px 0 0;padding:0;list-style:none}
+.reviewTop li{display:flex;justify-content:space-between;gap:12px;padding-block:3px}
+.reviewTop li small{display:block;font:11px/1.5 Consolas,monospace}
+.reviewTop .note{margin:9px 0}
+.reviewTop .subtle{min-height:32px}
+.reviewTop h3{font-size:16px}
+.reviewTop .reviewAmounts>div:last-child dd{font-size:1.4em;font-weight:700}
+.reviewAmounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:9px 0;background:var(--soft);border-radius:7px}
+.reviewAmounts>div{padding:10px 13px;min-width:0}
+.reviewAmounts>div:last-child{background:var(--tint);border-radius:7px}
+.reviewAmounts dt{font-size:12px;color:var(--mut)}
+.reviewAmounts dd{font-size:18px;font-weight:600;line-height:1.5}
+.reviewFilter,.reviewContribution,.reviewTools{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;margin-block:10px}
+.reviewFilter .subtle{margin-left:auto;min-height:34px}
+.reviewContribution{font-size:13px}
+.reviewContribution .num{font-weight:650;margin-left:4px}
+.reviewFilter [data-act=flip],.reviewTools button{border:1px solid var(--line);padding:6px 10px;border-radius:6px;min-height:34px;font-size:13px}
+.reviewFilter [aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.reviewFilter [data-act=flip]:before{content:"";display:inline-grid;place-content:center;width:13px;height:13px;border:1px solid currentColor;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.reviewFilter [aria-pressed=true]:before{content:"✓";background:var(--accent);border-color:var(--accent);color:var(--pane);line-height:1}
+.reviewTools button{color:var(--accent);font-weight:600}
+.reviewTools button:enabled:hover{background:var(--tint)}
+#lots>small,#exportNotice:not(:empty){display:block;margin:6px 0}
+#exportNotice{font-size:13px;color:var(--accent)}
+#copyText{width:100%;padding:8px;background:var(--soft);border:1px solid var(--line);border-radius:5px;font:13px/1.5 Consolas,monospace}
+#lots:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
 .gapLine{display:grid;gap:5px;padding:13px 0;border-bottom:1px solid var(--line);width:100%}
 .gapLine b{font-family:Consolas,monospace}
 .flow,.note{flex-wrap:wrap}
@@ -226,6 +253,16 @@ dialog .body .tbl{margin:12px 0}
  #drawer h2{font-size:14px;line-height:1.4}
  .strategy{grid-template-columns:repeat(2,minmax(0,1fr))}
  .strategy button{font-size:13px;min-height:36px}
+ .reviewAmounts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reviewAmounts>div{padding:7px 10px}
+ .reviewAmounts dd{font-size:16px}
+ .reviewTop .subtle{margin-left:auto}
+ .reviewFilter,.reviewTools{gap:6px}
+ .reviewTools button{font-size:12px;flex:auto;text-align:center;padding-inline:6px}
+ .reviewFilter small{order:1;width:100%}
+ .lotCodes{margin:10px 0;gap:5px}
+ .lotCodes button{padding:6px}
+ #lots .tbl :is(th,td){font-size:12px;padding:9px 8px}
  .bookSteps{padding:12px;gap:6px}
  .bookSteps small{font-size:11px}
  .bookSteps b{font-size:16px}

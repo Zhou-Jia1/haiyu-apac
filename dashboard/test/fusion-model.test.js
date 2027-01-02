@@ -168,6 +168,40 @@ test('fusion: round-trip only public research state, without retaining unknown o
   assert.equal(toHash({ start: '2025-01-01&token=secret', group: '<script>' }), toHash(defaults));
 });
 
+test('fusion: optional trade filters survive history only within the same detail scope', () => {
+  const s = derive(archive.summary(), parseHash('#desk?detail=1&group=X&start=2019-03-21&code=00001&flip=1')).state;
+  assert.equal(s.code, '00001');
+  assert.equal(s.flip, true);
+  assert.deepEqual(parseHash(toHash(s)), s);
+  assert.equal(transition(archive.summary(), s, { group:'B' }).state.code, undefined);
+  assert.deepEqual(transition(summary, s, { plot:'delta' }).state, { ...s, plot:'delta' });
+  for (const patch of [{group:'B'}, {detail:false}, {period:'holdout'}, {size:12},
+    {start:windows[0].start}, {filter:'gap'}, {code:null, flip:false}]) {
+    const next = transition(summary, s, patch).state;
+    assert.ok(!('code' in next) && !('flip' in next), JSON.stringify(patch));
+    assert.doesNotMatch(toHash(next), /code=|flip=/);
+  }
+  const hit = transition(summary, s, {start:windows[0].start, detail:true, code:'00002'}).state;
+  assert.equal(hit.code, '00002');
+  assert.ok(!('flip' in hit));
+});
+
+test('fusion: reject repeated, out-of-scope and malformed trade filters without contaminating a fallback', () => {
+  const prefix = '#desk?detail=1&start=2019-03-21&';
+  const clean = derive(summary, parseHash(prefix)).state;
+  for (const input of ['code=1', 'code=99999', 'code=00001%0A', 'code=00001&code=00001',
+    'flip=true', 'flip=0', 'flip=1&flip=1', 'flip=1&flip=0']) {
+    assert.deepEqual(derive(summary, parseHash(prefix + input)).state, clean, input);
+  }
+  for (const bad of ['start=2099-01-01', 'start=2019-02-29', 'start=2019-03-21&start=2019-03-21',
+    'group=Z', 'size=012', 'period=no', 'group=X&group=B', 'start=2019-03-21&filter=gap']) {
+    const s = derive(summary, parseHash('#desk?detail=1&code=00001&flip=1&' + bad)).state;
+    assert.ok(!('code' in s) && !('flip' in s), bad);
+  }
+  assert.doesNotMatch(toHash({ ...clean, detail:false, code:'00001', flip:true }), /code=|flip=/);
+  assert.doesNotMatch(toHash({ ...clean, code:12345, flip:1 }), /code=|flip=/);
+});
+
 test('fusion: search all traded symbols, not just the five largest, plus start and end dates', () => {
   const { start, end } = windows[0];
   const lots = archive.window('earlier', 24, start).groups.X.audit.lots;
