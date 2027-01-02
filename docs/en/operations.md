@@ -4,10 +4,10 @@
 
 ## Verify a download
 
-Use the [published release](https://github.com/Zhou-Jia1/haiyu-apac/releases/tag/v6.4.1), the named asset you want and [SHA256SUMS.txt](https://github.com/Zhou-Jia1/haiyu-apac/releases/download/v6.4.1/SHA256SUMS.txt) from the **same version**. The two additional GitHub-generated source archives are not in this manifest. In PowerShell, from the downloads directory:
+Use the [published release](https://github.com/sionmodis/haiyu-apac/releases/tag/v6.5.0), the named asset you want and [SHA256SUMS.txt](https://github.com/sionmodis/haiyu-apac/releases/download/v6.5.0/SHA256SUMS.txt) from the **same version**. The two additional GitHub-generated source archives are not in this manifest. In PowerShell, from the downloads directory:
 
 ```powershell
-$asset = 'Haiyu-APAC-6.4.1-windows-x64.zip'
+$asset = 'Haiyu-APAC-6.5.0-windows-x64.zip'
 $line = @(Get-Content -LiteralPath .\SHA256SUMS.txt | Where-Object { $_.EndsWith("  $asset") })
 if ($line.Count -ne 1) { throw 'Unexpected checksum manifest' }
 $expected = $line[0].Split(' ')[0]
@@ -42,7 +42,7 @@ Use a separate private checkout. [The template](../../.env.example) names settin
 
 | Symptom | What to check |
 | --- | --- |
-| Archive shows source code | Save the HTML and open it in a modern browser, or use [the hosted copy](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/). |
+| Archive shows source code | Save the HTML and open it in a modern browser, or use [the hosted copy](https://sionmodis.github.io/haiyu-apac/). |
 | Port in use | Locate your own foreground window. For a source preview use `node scripts/preview-fusion.js 3192` from `dashboard`. A changed port means a different preview directory. Do not terminate an unknown process. |
 | Paper changes are rejected | Use 3191, not 3188. Reload the local page after restarting to obtain a fresh session. Do not copy cookies between ports. |
 | No AI increment | An absent paired decision or missing costs are not zero. [Review the evidence rules](research.md#keep-model-evidence-separate). |

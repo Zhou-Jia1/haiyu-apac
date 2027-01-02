@@ -23,7 +23,7 @@ test('研究命令通过 profit:edge 显式启动', () => {
 });
 
 test('社区版交付完整研究引擎和测试，不分发历史报告或私有 AI 快照', () => {
-  assert.equal(require('../package.json').version,'6.4.1');
+  assert.equal(require('../package.json').version,'6.5.0');
   const files = require('../../public-files.json');
   const shared = ['data','cost','book','path','audit','study','ai'];
   for (const file of [...[...shared,'report'].map(s=>'dashboard/lib/net-edge-'+s+'.js'),

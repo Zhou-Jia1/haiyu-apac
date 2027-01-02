@@ -1,6 +1,6 @@
 # Research handbook
 
-[Handbook](README.md) · [Explorer](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/) · [Source map](architecture.md)
+[Handbook](README.md) · [Explorer](https://sionmodis.github.io/haiyu-apac/) · [Source map](architecture.md)
 
 ## Reproduce the shipped experiment
 
@@ -29,7 +29,7 @@ Use the same denominator. A valid paired strategy window need not be complete fo
 
 ## Reconcile the example
 
-Open the [matched lots](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/#desk?view=terminal&size=24&filter=loss&start=2019-03-21&detail=1&group=X) and the [runnable example](../../examples/reconcile.js). In this report, each FIFO slice has a quantity, planning dates, actual simulated fill dates and open prices. For `00941` the plan dates are April 12 and April 23, while the open-price fills occur on April 15 and April 24. The order of events matters.
+Open the [matched lots](https://sionmodis.github.io/haiyu-apac/#desk?view=terminal&size=24&filter=loss&start=2019-03-21&detail=1&group=X) and the [runnable example](../../examples/reconcile.js). In this report, each FIFO slice has a quantity, planning dates, actual simulated fill dates and open prices. For `00941` the plan dates are April 12 and April 23, while the open-price fills occur on April 15 and April 24. The order of events matters.
 
 ```text
 slice net = (sellOpen − buyOpen) × qty − fees − slippage
@@ -41,9 +41,9 @@ Ten fills produce five slices in this example. Partial exits can split one fill 
 
 The **local profit lab** is a different experiment. Its books are A (model-adjusted when there is admissible evidence), B (quantitative control), C (equal weight) and D (market proxy). The local replay can show B while A is absent. Do not reinterpret X in the archive as A or treat a local rule as a model receipt.
 
-## Review trades in a new local build
+## Review trades and export the evidence
 
-These controls apply to this source build. The published explorer and v6.4.1 downloads may differ. This is the synthetic archive, not a paper account.
+Starting in v6.5.0, use the [interactive example](https://sionmodis.github.io/haiyu-apac/#desk?view=terminal&period=earlier&size=24&filter=loss&start=2019-03-21&detail=1&group=X&code=00001&flip=1) or the offline HTML. The v6.4.1 downloads do not include these controls. The archive uses synthetic data, not a paper account.
 
 1. From `dashboard`, run `npm start` and open the [local example](http://127.0.0.1:3188/fusion.html#desk?view=terminal&period=earlier&size=24&start=2019-03-21&detail=1&group=X). Alternatively, run `npm run fusion:build` and open `public/fusion-offline.html` directly. In the research terminal (研究终端), pick 2017–2021, the expanded 24-stock pool and `2019-03-21`. Open decisions and fills (决策与成交) and select X (组合策略).
 2. The full-window check (本组整窗核对) should show 10 fills, five slices and HKD −235.11 net after HKD 134.89 in fees and HKD 67.45 in slippage. Open matched lots (查看买卖配对). Select `00941`: its full-window contribution is HKD −295.85; all other symbols net HKD +60.74.

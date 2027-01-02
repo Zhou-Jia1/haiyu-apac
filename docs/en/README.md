@@ -1,12 +1,12 @@
 # Haiyu APAC developer handbook
 
-[English project page](../../README.en.md) · [中文首页](../../README.md) · [Open the explorer](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/) · [v6.4.1 downloads](https://github.com/Zhou-Jia1/haiyu-apac/releases/tag/v6.4.1)
+[English project page](../../README.en.md) · [中文首页](../../README.md) · [Open the explorer](https://sionmodis.github.io/haiyu-apac/) · [v6.5.0 downloads](https://github.com/sionmodis/haiyu-apac/releases/tag/v6.5.0)
 
 Start with a question: did a change improve stock selection, change exposure, or merely move costs between trades? The workbench keeps signal time, simulated execution, attribution and external-model evidence separate.
 
 | Task | Read | Try |
 | --- | --- | --- |
-| Inspect a trade without installing anything | [First run & UI translation](getting-started.md) | [Open a losing window](https://haiyu-apac-demo.dewy-tang-4925.chatgpt.site/#desk?view=terminal&size=24&filter=loss&start=2019-03-21&detail=1&group=X) |
+| Inspect a trade without installing anything | [First run & UI translation](getting-started.md) | [Open a losing window](https://sionmodis.github.io/haiyu-apac/#desk?view=terminal&size=24&filter=loss&start=2019-03-21&detail=1&group=X) |
 | Check a result against its underlying lots | [Research and data contracts](research.md) | `node examples/reconcile.js` |
 | Modify a signal or connect a local tool | [Architecture, APIs and MCP](architecture.md) | [Formula example](architecture.md#evaluate-a-formula-locally) |
 | Configure an isolated research machine | [Operations, privacy and troubleshooting](operations.md) | Run the mock smoke checks |

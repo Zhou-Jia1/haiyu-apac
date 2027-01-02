@@ -1,6 +1,6 @@
 # Rebuilding the Windows x64 package
 
-[End-user instructions / 使用说明](START-HERE.md) · [Release downloads](https://github.com/Zhou-Jia1/haiyu-apac/releases/tag/v6.4.1) · [Contributing](../../docs/en/operations.md#contributing)
+[End-user instructions / 使用说明](START-HERE.md) · [Release downloads](https://github.com/sionmodis/haiyu-apac/releases/tag/v6.5.0) · [Contributing](../../docs/en/operations.md#contributing)
 
 The two launchers start the same isolated preview functions as the source checkout. They never run an installer, read an AI profile, choose a user-supplied URL or schedule tasks. The desktop UI is a browser tab backed by a loopback process. For a static alternative, distribute only the standalone HTML.
 

@@ -1,6 +1,6 @@
 # Haiyu APAC · Windows x64
 
-**Extract the entire ZIP** to a short, writable folder, for example `D:\Haiyu`. Do not run the shortcuts inside the ZIP. No separate Python, Node.js, account, API key or package installation is needed. The application launchers are not code-signed. Verify the archive against the matching [release](https://github.com/Zhou-Jia1/haiyu-apac/releases) before running it. Do not disable security protections.
+**Extract the entire ZIP** to a short, writable folder, for example `D:\Haiyu`. Do not run the shortcuts inside the ZIP. No separate Python, Node.js, account, API key or package installation is needed. The application launchers are not code-signed. Verify the archive against the matching [release](https://github.com/sionmodis/haiyu-apac/releases) before running it. Do not disable security protections.
 
 | Double-click | Local page if your browser does not open | Purpose |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Both modes use simulated data, with no live trading, automatic jobs or paid infe
 - `dashboard/output/fusion-preview-3188/` — research.
 - `dashboard/output/autopilot-preview-3191/` — paper accounts and reports.
 
-Stop the app before copying your data. Keep your entire old folder as a backup, extract updates to **new** folders and never publish a used installation. If startup fails, check folder permissions, free ports, complete extraction and the [English troubleshooting guide](https://github.com/Zhou-Jia1/haiyu-apac/blob/main/docs/en/operations.md). For the standalone explorer, open `dashboard/public/fusion-offline.html` in a browser.
+Stop the app before copying your data. Keep your entire old folder as a backup, extract updates to **new** folders and never publish a used installation. If startup fails, check folder permissions, free ports, complete extraction and the [English troubleshooting guide](https://github.com/sionmodis/haiyu-apac/blob/main/docs/en/operations.md). For the standalone explorer, open `dashboard/public/fusion-offline.html` in a browser.
 
 ## 中文
 
